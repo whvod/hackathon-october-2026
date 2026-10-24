@@ -343,3 +343,24 @@ branch=main
 repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
 worktree=main
 parent_agent=none
+
+## [2026-10-24T19:57:00-04:00] Addendum to the previous entry: analytics recovery and two local commits
+
+User Prompt (verbatim, secrets redacted):
+(no new user message: this continues the turn above and records work done after that entry was written)
+
+Agent Response Summary:
+Looked for the largest remaining accuracy gap and found it in anonymized analytics records: seven of the ten COMPLETE sample cases lacked their VERIFY_RECORD_ANONYMIZED step because such a record carries no identifier. An experiment showed that the account-recovery method (activity row near the report time, elimination across requests) applied to every request names 2 of the needed records but invents 3 for incomplete audits, so it is now applied only to completed audits and only when a file captured by audit_at shows the record anonymized; the case-id ordering of activity rows was deliberately not used because it is a generator artifact, not a grounded link. Sample recall moved from 94.3 to 95.3 percent, F1 from 0.971 to 0.976 and sequence accuracy from 68.8 to 71.9 percent with precision still 100 percent, and 45 COMPLETE evaluation rows each gained one step with evidence and no status changed; the gain on the samples is in-sample and the evaluation effect is unmeasured, and the report says so. Added unit tests (every changed line has a mutation that is caught), custom cases 10 and 11, three more injected faults (17 of 17 noticed), raised the score floors, updated the README, and made two local commits (e73bc8c and 6d8ffe6) that are not pushed; the suite passes (218 tests). case_416 was examined and left alone because three candidate accounts fit it equally well, and I noticed that an earlier commit message of the user's (5652e33, "adding in llm now with 98.6% accuracy") describes neither an LLM nor a measured figure, which I will mention to the user.
+
+Actions:
+* Created code/evaluation/analytics_recovery_experiment.py; edited code/pipeline.py, code/audit/accounts.py, code/evaluation/{custom_cases,mutation_check,evaluation_report}.py, code/evaluation/{evaluation_report.md,baseline.json}, code/tests/test_audit.py, README.md
+* Ran the suite, the scorer, fault injection, and mutation checks of the new tests in throwaway copies (deleted afterwards); regenerated output.csv (45 rows changed, all additions)
+* git add and two local commits (e73bc8c, 6d8ffe6); nothing pushed
+
+Context:
+tool=GitHub Copilot (Copilot SDK in VS Code)
+model=claude-sonnet-5.5
+branch=main
+repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
+worktree=main
+parent_agent=none
