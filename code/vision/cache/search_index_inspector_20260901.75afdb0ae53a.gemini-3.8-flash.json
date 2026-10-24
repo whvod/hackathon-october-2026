@@ -1,0 +1,100 @@
+{
+  "image": "search_index_inspector_20260901.png",
+  "image_sha256": "75afdb0ae53a4510c83399a70d88073cb4fb2747454095756e4ddad1a8c70605",
+  "provider": "google",
+  "model": "gemini-3.8-flash",
+  "prompt_version": "screen-v1",
+  "schema_version": 1,
+  "recorded_at": "2026-10-24T21:20:13Z",
+  "attempts": 1,
+  "latency_seconds": 189.86,
+  "usage": {
+    "input_tokens": 1388,
+    "output_tokens": 577,
+    "thought_tokens": 0,
+    "cached_tokens": 0
+  },
+  "response_text": "{\n  \"title\": \"Customer Search\",\n  \"subtitle\": \"customer_directory_v3 / prod-eu\",\n  \"badges\": [\n    \"2 hits\"\n  ],\n  \"cards\": [\n    {\n      \"label\": \"Executed\",\n      \"value\": \"01 Sep 2026 06:00:14 UTC\"\n    },\n    {\n      \"label\": \"Latency\",\n      \"value\": \"184 ms\"\n    },\n    {\n      \"label\": \"Index\",\n      \"value\": \"customer_directory_v3\"\n    },\n    {\n      \"label\": \"Environment\",\n      \"value\": \"prod-eu\"\n    },\n    {\n      \"label\": \"Shard total\",\n      \"value\": \"184 ms\"\n    }\n  ],\n  \"columns\": [\n    \"_id\",\n    \"Display name\",\n    \"Email\",\n    \"Customer reference\",\n    \"Score\",\n    \"Last indexed\"\n  ],\n  \"rows\": [\n    [\n      \"search_428\",\n      \"Gabriel Silva\",\n      \"g.silva76@gmail.com\",\n      \"user_13\",\n      \"9.84\",\n      \"05:58:21 UTC\"\n    ],\n    [\n      \"search_1874\",\n      \"—\",\n      \"g.silva76.jr@gmail.com\",\n      \"—\",\n      \"4.12\",\n      \"05:55:03 UTC\"\n    ]\n  ],\n  \"panel_title\": \"Raw document · search_428\",\n  \"panel_fields\": [\n    {\n      \"label\": \"_index\",\n      \"value\": \"customer_directory_v3\"\n    },\n    {\n      \"label\": \"_id\",\n      \"value\": \"search_428\"\n    },\n    {\n      \"label\": \"display_name\",\n      \"value\": \"Gabriel Silva\"\n    },\n    {\n      \"label\": \"email\",\n      \"value\": \"g.silva76@gmail.com\"\n    },\n    {\n      \"label\": \"customer_reference\",\n      \"value\": \"user_13\"\n    },\n    {\n      \"label\": \"indexed_at\",\n      \"value\": \"2026-09-01T05:58:21Z\"\n    }\n  ]\n}",
+  "reading": {
+    "title": "Customer Search",
+    "subtitle": "customer_directory_v3 / prod-eu",
+    "badges": [
+      "2 hits"
+    ],
+    "cards": [
+      {
+        "label": "Executed",
+        "value": "01 Sep 2026 06:00:14 UTC"
+      },
+      {
+        "label": "Latency",
+        "value": "184 ms"
+      },
+      {
+        "label": "Index",
+        "value": "customer_directory_v3"
+      },
+      {
+        "label": "Environment",
+        "value": "prod-eu"
+      },
+      {
+        "label": "Shard total",
+        "value": "184 ms"
+      }
+    ],
+    "columns": [
+      "_id",
+      "Display name",
+      "Email",
+      "Customer reference",
+      "Score",
+      "Last indexed"
+    ],
+    "rows": [
+      [
+        "search_428",
+        "Gabriel Silva",
+        "g.silva76@gmail.com",
+        "user_13",
+        "9.84",
+        "05:58:21 UTC"
+      ],
+      [
+        "search_1874",
+        "—",
+        "g.silva76.jr@gmail.com",
+        "—",
+        "4.12",
+        "05:55:03 UTC"
+      ]
+    ],
+    "panel_title": "Raw document · search_428",
+    "panel_fields": [
+      {
+        "label": "_index",
+        "value": "customer_directory_v3"
+      },
+      {
+        "label": "_id",
+        "value": "search_428"
+      },
+      {
+        "label": "display_name",
+        "value": "Gabriel Silva"
+      },
+      {
+        "label": "email",
+        "value": "g.silva76@gmail.com"
+      },
+      {
+        "label": "customer_reference",
+        "value": "user_13"
+      },
+      {
+        "label": "indexed_at",
+        "value": "2026-09-01T05:58:21Z"
+      }
+    ]
+  }
+}

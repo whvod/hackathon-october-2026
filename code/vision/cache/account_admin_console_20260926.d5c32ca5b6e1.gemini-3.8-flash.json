@@ -1,0 +1,96 @@
+{
+  "image": "account_admin_console_20260926.png",
+  "image_sha256": "d5c32ca5b6e1a2b4bbe9f5d41835ef1fd5d4f7061dab9067a4f9f88cea3c1861",
+  "provider": "google",
+  "model": "gemini-3.8-flash",
+  "prompt_version": "screen-v1",
+  "schema_version": 1,
+  "recorded_at": "2026-10-24T21:17:03Z",
+  "attempts": 1,
+  "latency_seconds": 67.58,
+  "usage": {
+    "input_tokens": 1376,
+    "output_tokens": 570,
+    "thought_tokens": 0,
+    "cached_tokens": 0
+  },
+  "response_text": "{\n  \"title\": \"Haruka Sato\",\n  \"subtitle\": \"user_11 · account_5762\",\n  \"badges\": [\n    \"Silver\"\n  ],\n  \"cards\": [\n    {\n      \"label\": \"Email\",\n      \"value\": \"haruka.s1838@zoho.com\"\n    },\n    {\n      \"label\": \"Phone\",\n      \"value\": \"+81 90 7610 2507\"\n    },\n    {\n      \"label\": \"Signup channel\",\n      \"value\": \"mobile_app\"\n    },\n    {\n      \"label\": \"Market\",\n      \"value\": \"JP\"\n    },\n    {\n      \"label\": \"Preferred language\",\n      \"value\": \"Japanese\"\n    },\n    {\n      \"label\": \"Last contact\",\n      \"value\": \"24 Sep 2026 09:14 JST\"\n    }\n  ],\n  \"columns\": [\n    \"Order ID\",\n    \"Date\",\n    \"Item\",\n    \"Qty\",\n    \"Total\",\n    \"Status\"\n  ],\n  \"rows\": [\n    [\n      \"ORD-20265762\",\n      \"12 Sep 2026\",\n      \"Ceramic coffee set\",\n      \"1\",\n      \"JPY 8,900\",\n      \"Delivered · 18 Sep\"\n    ],\n    [\n      \"ORD-20265518\",\n      \"28 Aug 2026\",\n      \"Travel backpack\",\n      \"1\",\n      \"JPY 12,400\",\n      \"Returned · 03 Sep\"\n    ]\n  ],\n  \"panel_title\": \"Customer details\",\n  \"panel_fields\": [\n    {\n      \"label\": \"Default address\",\n      \"value\": \"2-18-4 Kichijoji, Musashino, Tokyo 180-0004\"\n    },\n    {\n      \"label\": \"Loyalty tier\",\n      \"value\": \"Silver\"\n    },\n    {\n      \"label\": \"Support\",\n      \"value\": \"CS-8538 · support_9538\"\n    },\n    {\n      \"label\": \"Member since\",\n      \"value\": \"12 Jan 2024\"\n    }\n  ]\n}",
+  "reading": {
+    "title": "Haruka Sato",
+    "subtitle": "user_11 · account_5762",
+    "badges": [
+      "Silver"
+    ],
+    "cards": [
+      {
+        "label": "Email",
+        "value": "haruka.s1838@zoho.com"
+      },
+      {
+        "label": "Phone",
+        "value": "+81 90 7610 2507"
+      },
+      {
+        "label": "Signup channel",
+        "value": "mobile_app"
+      },
+      {
+        "label": "Market",
+        "value": "JP"
+      },
+      {
+        "label": "Preferred language",
+        "value": "Japanese"
+      },
+      {
+        "label": "Last contact",
+        "value": "24 Sep 2026 09:14 JST"
+      }
+    ],
+    "columns": [
+      "Order ID",
+      "Date",
+      "Item",
+      "Qty",
+      "Total",
+      "Status"
+    ],
+    "rows": [
+      [
+        "ORD-20265762",
+        "12 Sep 2026",
+        "Ceramic coffee set",
+        "1",
+        "JPY 8,900",
+        "Delivered · 18 Sep"
+      ],
+      [
+        "ORD-20265518",
+        "28 Aug 2026",
+        "Travel backpack",
+        "1",
+        "JPY 12,400",
+        "Returned · 03 Sep"
+      ]
+    ],
+    "panel_title": "Customer details",
+    "panel_fields": [
+      {
+        "label": "Default address",
+        "value": "2-18-4 Kichijoji, Musashino, Tokyo 180-0004"
+      },
+      {
+        "label": "Loyalty tier",
+        "value": "Silver"
+      },
+      {
+        "label": "Support",
+        "value": "CS-8538 · support_9538"
+      },
+      {
+        "label": "Member since",
+        "value": "12 Jan 2024"
+      }
+    ]
+  }
+}

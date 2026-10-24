@@ -171,6 +171,15 @@ def tokens_from(fields: dict[str, Any], extra: Iterable[Any] = ()) -> frozenset:
     return frozenset(found)
 
 
+PHONE_RE = re.compile(r"\+\d[\d\s().\-]{6,}\d")
+
+
+def text_tokens(text: str) -> frozenset:
+    """Identifier tokens found in free text: emails, hashes, user refs and phone numbers."""
+    phones = {("phone", re.sub(r"\D", "", m.group(0))) for m in PHONE_RE.finditer(text)}
+    return tokens_from({"text": text}) | frozenset(phones)
+
+
 def derive_state(category: str, fields: dict[str, Any]) -> str:
     """State implied by a record's own contents, for sources that list rows without stating a result."""
     def present(*names: str) -> bool:

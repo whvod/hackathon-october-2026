@@ -1,0 +1,118 @@
+{
+  "image": "analytics_profile_view_20260713.png",
+  "image_sha256": "4e4cb259bc2010b622b0c53fe5872258f994fefc23452a83bb27473758693484",
+  "provider": "google",
+  "model": "gemini-3.8-flash",
+  "prompt_version": "screen-v1",
+  "schema_version": 1,
+  "recorded_at": "2026-10-24T21:22:07Z",
+  "attempts": 1,
+  "latency_seconds": 94.97,
+  "usage": {
+    "input_tokens": 1362,
+    "output_tokens": 574,
+    "thought_tokens": 0,
+    "cached_tokens": 0
+  },
+  "response_text": "{\n  \"title\": \"Omar Darwish\",\n  \"subtitle\": \"user_20 · analytics_7438 · darwish.omar@icloud.com\",\n  \"badges\": [\"Last 90 days\"],\n  \"cards\": [\n    {\n      \"label\": \"Sessions\",\n      \"value\": \"12\"\n    },\n    {\n      \"label\": \"Products viewed\",\n      \"value\": \"19\"\n    },\n    {\n      \"label\": \"Completed orders\",\n      \"value\": \"2\"\n    },\n    {\n      \"label\": \"Revenue\",\n      \"value\": \"USD 167.42\"\n    },\n    {\n      \"label\": \"Mobile / Desktop\",\n      \"value\": \"67% / 33%\"\n    },\n    {\n      \"label\": \"Acquisition\",\n      \"value\": \"Organic search\"\n    }\n  ],\n  \"columns\": [\n    \"Time\",\n    \"Event\",\n    \"Product / detail\",\n    \"Value\",\n    \"Device\"\n  ],\n  \"rows\": [\n    [\"14:22\", \"Order completed\", \"Ceramic coffee set\", \"USD 84.21\", \"Mobile\"],\n    [\"14:20\", \"Checkout started\", \"2 items\", \"USD 84.21\", \"Mobile\"],\n    [\"14:17\", \"Product viewed\", \"Ceramic coffee set\", \"—\", \"Mobile\"],\n    [\"14:16\", \"Added to cart\", \"Ceramic coffee set\", \"USD 42.00\", \"Mobile\"],\n    [\"14:12\", \"Product viewed\", \"Stoneware mug\", \"USD 18.00\", \"Desktop\"]\n  ],\n  \"panel_title\": \"Profile attributes\",\n  \"panel_fields\": [\n    {\n      \"label\": \"Market\",\n      \"value\": \"AE\"\n    },\n    {\n      \"label\": \"Audience\",\n      \"value\": \"Returning shopper\"\n    },\n    {\n      \"label\": \"Interest\",\n      \"value\": \"Coffee & dining\"\n    },\n    {\n      \"label\": \"Last activity\",\n      \"value\": \"13 Jul 2026 14:22 UTC\"\n    },\n    {\n      \"label\": \"First seen\",\n      \"value\": \"21 Apr 2026 09:14 UTC\"\n    }\n  ]\n}",
+  "reading": {
+    "title": "Omar Darwish",
+    "subtitle": "user_20 · analytics_7438 · darwish.omar@icloud.com",
+    "badges": [
+      "Last 90 days"
+    ],
+    "cards": [
+      {
+        "label": "Sessions",
+        "value": "12"
+      },
+      {
+        "label": "Products viewed",
+        "value": "19"
+      },
+      {
+        "label": "Completed orders",
+        "value": "2"
+      },
+      {
+        "label": "Revenue",
+        "value": "USD 167.42"
+      },
+      {
+        "label": "Mobile / Desktop",
+        "value": "67% / 33%"
+      },
+      {
+        "label": "Acquisition",
+        "value": "Organic search"
+      }
+    ],
+    "columns": [
+      "Time",
+      "Event",
+      "Product / detail",
+      "Value",
+      "Device"
+    ],
+    "rows": [
+      [
+        "14:22",
+        "Order completed",
+        "Ceramic coffee set",
+        "USD 84.21",
+        "Mobile"
+      ],
+      [
+        "14:20",
+        "Checkout started",
+        "2 items",
+        "USD 84.21",
+        "Mobile"
+      ],
+      [
+        "14:17",
+        "Product viewed",
+        "Ceramic coffee set",
+        "—",
+        "Mobile"
+      ],
+      [
+        "14:16",
+        "Added to cart",
+        "Ceramic coffee set",
+        "USD 42.00",
+        "Mobile"
+      ],
+      [
+        "14:12",
+        "Product viewed",
+        "Stoneware mug",
+        "USD 18.00",
+        "Desktop"
+      ]
+    ],
+    "panel_title": "Profile attributes",
+    "panel_fields": [
+      {
+        "label": "Market",
+        "value": "AE"
+      },
+      {
+        "label": "Audience",
+        "value": "Returning shopper"
+      },
+      {
+        "label": "Interest",
+        "value": "Coffee & dining"
+      },
+      {
+        "label": "Last activity",
+        "value": "13 Jul 2026 14:22 UTC"
+      },
+      {
+        "label": "First seen",
+        "value": "21 Apr 2026 09:14 UTC"
+      }
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "image": "support_ticket_console_20260524.png",
+  "image_sha256": "542b7aec17e6b2f38827896e7eb52c70e4bfaaca22433621be1f80f54884e944",
+  "provider": "google",
+  "model": "gemini-3.8-flash",
+  "prompt_version": "screen-v1",
+  "schema_version": 1,
+  "recorded_at": "2026-10-24T21:23:38Z",
+  "attempts": 1,
+  "latency_seconds": 47.98,
+  "usage": {
+    "input_tokens": 1376,
+    "output_tokens": 553,
+    "thought_tokens": 0,
+    "cached_tokens": 0
+  },
+  "response_text": "{\n  \"title\": \"CS-5034 · Where is my delivery?\",\n  \"subtitle\": \"support_1034 · Kofi Agyeman · Normal priority\",\n  \"badges\": [\n    \"SLA 01:42\"\n  ],\n  \"cards\": [\n    {\n      \"label\": \"Customer\",\n      \"value\": \"Kofi Agyeman\"\n    },\n    {\n      \"label\": \"Email\",\n      \"value\": \"kagyeman8947@fastmail.com\"\n    },\n    {\n      \"label\": \"Assigned\",\n      \"value\": \"Maya Chen\"\n    },\n    {\n      \"label\": \"Tags\",\n      \"value\": \"Delivery · Tracking · Order update\"\n    }\n  ],\n  \"columns\": [\n    \"Time\",\n    \"Sender\",\n    \"Message\"\n  ],\n  \"rows\": [\n    [\n      \"09:12\",\n      \"Kofi Agyeman\",\n      \"Could you let me know where my order is and when it is expected to arrive?\"\n    ],\n    [\n      \"09:13\",\n      \"Northstar Bot\",\n      \"We received your message and are checking the order details.\"\n    ],\n    [\n      \"09:28\",\n      \"Maya Chen\",\n      \"The parcel reached the regional hub and is on track for delivery on 26 May.\"\n    ],\n    [\n      \"09:35\",\n      \"Kofi Agyeman\",\n      \"Thanks for the update.\"\n    ]\n  ],\n  \"panel_title\": \"Order ORD-20265034\",\n  \"panel_fields\": [\n    {\n      \"label\": \"Product\",\n      \"value\": \"Running shoes\"\n    },\n    {\n      \"label\": \"Status\",\n      \"value\": \"In transit\"\n    },\n    {\n      \"label\": \"Carrier\",\n      \"value\": \"SwiftShip\"\n    },\n    {\n      \"label\": \"Tracking\",\n      \"value\": \"SWF-884103\"\n    },\n    {\n      \"label\": \"Expected\",\n      \"value\": \"26 May 2026\"\n    },\n    {\n      \"label\": \"Assigned agent\",\n      \"value\": \"Maya Chen\"\n    }\n  ]\n}",
+  "reading": {
+    "title": "CS-5034 · Where is my delivery?",
+    "subtitle": "support_1034 · Kofi Agyeman · Normal priority",
+    "badges": [
+      "SLA 01:42"
+    ],
+    "cards": [
+      {
+        "label": "Customer",
+        "value": "Kofi Agyeman"
+      },
+      {
+        "label": "Email",
+        "value": "kagyeman8947@fastmail.com"
+      },
+      {
+        "label": "Assigned",
+        "value": "Maya Chen"
+      },
+      {
+        "label": "Tags",
+        "value": "Delivery · Tracking · Order update"
+      }
+    ],
+    "columns": [
+      "Time",
+      "Sender",
+      "Message"
+    ],
+    "rows": [
+      [
+        "09:12",
+        "Kofi Agyeman",
+        "Could you let me know where my order is and when it is expected to arrive?"
+      ],
+      [
+        "09:13",
+        "Northstar Bot",
+        "We received your message and are checking the order details."
+      ],
+      [
+        "09:28",
+        "Maya Chen",
+        "The parcel reached the regional hub and is on track for delivery on 26 May."
+      ],
+      [
+        "09:35",
+        "Kofi Agyeman",
+        "Thanks for the update."
+      ]
+    ],
+    "panel_title": "Order ORD-20265034",
+    "panel_fields": [
+      {
+        "label": "Product",
+        "value": "Running shoes"
+      },
+      {
+        "label": "Status",
+        "value": "In transit"
+      },
+      {
+        "label": "Carrier",
+        "value": "SwiftShip"
+      },
+      {
+        "label": "Tracking",
+        "value": "SWF-884103"
+      },
+      {
+        "label": "Expected",
+        "value": "26 May 2026"
+      },
+      {
+        "label": "Assigned agent",
+        "value": "Maya Chen"
+      }
+    ]
+  }
+}

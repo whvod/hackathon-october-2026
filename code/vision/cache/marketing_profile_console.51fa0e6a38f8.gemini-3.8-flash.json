@@ -1,0 +1,101 @@
+{
+  "image": "marketing_profile_console.png",
+  "image_sha256": "51fa0e6a38f8fa3629ba1b0d0b90b4ed139715956b97bfd09a6f1a6232c15df5",
+  "provider": "google",
+  "model": "gemini-3.8-flash",
+  "prompt_version": "screen-v1",
+  "schema_version": 1,
+  "recorded_at": "2026-10-24T21:29:02Z",
+  "attempts": 1,
+  "latency_seconds": 110.58,
+  "usage": {
+    "input_tokens": 1388,
+    "output_tokens": 552,
+    "thought_tokens": 0,
+    "cached_tokens": 0
+  },
+  "response_text": "{\n  \"title\": \"Soo-jin Park\",\n  \"subtitle\": \"marketing_001 · sj.park@naver.com · +82 10-5837-9451\",\n  \"badges\": [\n    \"Live\"\n  ],\n  \"cards\": [\n    {\n      \"label\": \"Market\",\n      \"value\": \"South Korea\"\n    },\n    {\n      \"label\": \"Language\",\n      \"value\": \"Korean\"\n    },\n    {\n      \"label\": \"Email opt-in\",\n      \"value\": \"Yes\"\n    },\n    {\n      \"label\": \"SMS opt-in\",\n      \"value\": \"No\"\n    },\n    {\n      \"label\": \"Last refreshed\",\n      \"value\": \"15 Sep 2026 23:40 UTC\"\n    }\n  ],\n  \"columns\": [\n    \"Time\",\n    \"Activity\",\n    \"Detail\"\n  ],\n  \"rows\": [\n    [\n      \"1 23:40\",\n      \"Product-category update\",\n      \"Desk accessories · Drinkware\"\n    ],\n    [\n      \"2 23:38\",\n      \"Campaign eligibility check\",\n      \"Autumn offers · Eligible\"\n    ],\n    [\n      \"3 23:35\",\n      \"Profile refresh\",\n      \"Live profile fields updated\"\n    ],\n    [\n      \"4 23:32\",\n      \"Audience evaluation\",\n      \"Returning customers — East Asia\"\n    ]\n  ],\n  \"panel_title\": \"Audience membership\",\n  \"panel_fields\": [\n    {\n      \"label\": \"Audience\",\n      \"value\": \"Returning customers — East Asia\"\n    },\n    {\n      \"label\": \"Segments\",\n      \"value\": \"Repeat customer · Home & lifestyle · Mobile shopper\"\n    },\n    {\n      \"label\": \"Preferred categories\",\n      \"value\": \"Desk accessories · Drinkware\"\n    },\n    {\n      \"label\": \"Last campaign\",\n      \"value\": \"Autumn offers\"\n    },\n    {\n      \"label\": \"Open rate\",\n      \"value\": \"32.4%\"\n    },\n    {\n      \"label\": \"Click rate\",\n      \"value\": \"6.8%\"\n    }\n  ]\n}",
+  "reading": {
+    "title": "Soo-jin Park",
+    "subtitle": "marketing_001 · sj.park@naver.com · +82 10-5837-9451",
+    "badges": [
+      "Live"
+    ],
+    "cards": [
+      {
+        "label": "Market",
+        "value": "South Korea"
+      },
+      {
+        "label": "Language",
+        "value": "Korean"
+      },
+      {
+        "label": "Email opt-in",
+        "value": "Yes"
+      },
+      {
+        "label": "SMS opt-in",
+        "value": "No"
+      },
+      {
+        "label": "Last refreshed",
+        "value": "15 Sep 2026 23:40 UTC"
+      }
+    ],
+    "columns": [
+      "Time",
+      "Activity",
+      "Detail"
+    ],
+    "rows": [
+      [
+        "1 23:40",
+        "Product-category update",
+        "Desk accessories · Drinkware"
+      ],
+      [
+        "2 23:38",
+        "Campaign eligibility check",
+        "Autumn offers · Eligible"
+      ],
+      [
+        "3 23:35",
+        "Profile refresh",
+        "Live profile fields updated"
+      ],
+      [
+        "4 23:32",
+        "Audience evaluation",
+        "Returning customers — East Asia"
+      ]
+    ],
+    "panel_title": "Audience membership",
+    "panel_fields": [
+      {
+        "label": "Audience",
+        "value": "Returning customers — East Asia"
+      },
+      {
+        "label": "Segments",
+        "value": "Repeat customer · Home & lifestyle · Mobile shopper"
+      },
+      {
+        "label": "Preferred categories",
+        "value": "Desk accessories · Drinkware"
+      },
+      {
+        "label": "Last campaign",
+        "value": "Autumn offers"
+      },
+      {
+        "label": "Open rate",
+        "value": "32.4%"
+      },
+      {
+        "label": "Click rate",
+        "value": "6.8%"
+      }
+    ]
+  }
+}

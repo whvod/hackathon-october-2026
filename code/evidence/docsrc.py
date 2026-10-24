@@ -18,22 +18,16 @@ from .model import (
     category_for,
     resource_prefix,
     system_for,
-    tokens_from,
+    text_tokens,
 )
 
 PDF_AVAILABLE = importlib.util.find_spec("pypdf") is not None  # optional dependency, see requirements.txt
-PHONE_RE = re.compile(r"\+\d[\d\s().\-]{6,}\d")
 
 
 def extract_pdf_text(path: Path) -> str:
     from pypdf import PdfReader
 
     return "\n".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
-
-
-def _tokens(text: str) -> frozenset:
-    phones = {("phone", re.sub(r"\D", "", m.group(0))) for m in PHONE_RE.finditer(text)}
-    return tokens_from({"text": text}) | frozenset(phones)
 
 
 def load_pdf(file_id: str, path: Path, captured_at: str, labels: dict[str, Observation]) -> Loaded:
@@ -76,7 +70,7 @@ def parse_document(file_id: str, text: str, captured_at: str, labels: dict[str, 
                 where=where,
                 collection="document",
                 fields={"title": title},
-                tokens=_tokens(chunk),
+                tokens=text_tokens(chunk),
             )
         )
 

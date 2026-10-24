@@ -47,8 +47,10 @@ class RealDataHealthTests(unittest.TestCase):
         self.assertTrue(suffixes <= {".png", ".pdf"}, suffixes)
 
     @unittest.skipUnless(PDF_AVAILABLE, "pypdf is not installed")
-    def test_with_pypdf_only_images_are_left_unread(self):
-        self.assertEqual({f.suffix for f in real_store().unsupported_files()}, {".png"})
+    def test_with_pypdf_only_images_without_a_recording_are_left_unread(self):
+        store = real_store()
+        unrecorded = {f.file_id for f in store.files.values() if f.is_screenshot and f.recording is None}
+        self.assertEqual({f.file_id for f in store.unsupported_files()}, unrecorded)
 
     def test_every_resource_mention_becomes_an_observation(self):
         self.assertEqual(unsurfaced_mentions(real_store()), {})

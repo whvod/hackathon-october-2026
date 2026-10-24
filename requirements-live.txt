@@ -1,0 +1,3 @@
+# Only needed to record new screenshot readings with a live model (python code/vision/extract.py).
+# The pipeline replays the recordings in code/vision/cache and does not need this.
+google-genai>=2.33

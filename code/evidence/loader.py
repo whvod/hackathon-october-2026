@@ -9,15 +9,21 @@ from functools import cached_property
 from pathlib import Path
 from typing import Iterator
 
+from vision.cache import Recording
+from vision.schema import parse_reading
+
 from .docsrc import PDF_AVAILABLE, extract_pdf_text, load_pdf
 from .jsonsrc import load_json
 from .logsrc import load_log
 from .model import RESOURCE_MENTION_RE, USER_RE, Loaded, Observation, Scope, category_for, tokens_from
+from .screensrc import Catalog, find_recording, load_screenshot, reading_text
 from .sqlsrc import load_sql
 from .textsrc import load_text
 
 LOADERS = {".sql": load_sql, ".json": load_json, ".log": load_log, ".txt": load_text}
-# Images need OCR or a vision model and are not loaded here. PDFs need the optional pypdf dependency.
+# PDFs need the optional pypdf dependency. Images are read by a vision model ahead of time (python code/vision/extract.py)
+# and loaded from its recording; an image without one is left unread.
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
 
 LINK_RE = re.compile(
     r"(?:linked|confirmed)\s+(\S+)\s+\((.*?)\)\s+(?:to|belongs only to)\s+(\S+@\S+?)\s+and\s+(user_\d+)"
@@ -36,12 +42,25 @@ class EvidenceFile:
         return self.path.suffix.lower()
 
     @property
+    def is_screenshot(self) -> bool:
+        return self.suffix in IMAGE_SUFFIXES
+
+    @cached_property
+    def recording(self) -> Recording | None:
+        """The vision model's recorded reading of this image, if python code/vision/extract.py has made one."""
+        return find_recording(self.path) if self.is_screenshot else None
+
+    @property
     def supported(self) -> bool:
-        return self.suffix in LOADERS or (self.suffix == ".pdf" and PDF_AVAILABLE)
+        return self.suffix in LOADERS or (self.suffix == ".pdf" and PDF_AVAILABLE) or self.recording is not None
 
     def text(self) -> str:
-        """The file's text: the content itself, or the text layer of a PDF."""
-        return extract_pdf_text(self.path) if self.suffix == ".pdf" else self.path.read_text(encoding="utf-8")
+        """The file's text: the content itself, the text layer of a PDF, or the transcription of a screenshot."""
+        if self.suffix == ".pdf":
+            return extract_pdf_text(self.path)
+        if self.recording is not None:
+            return reading_text(parse_reading(self.recording.reading))
+        return self.path.read_text(encoding="utf-8")
 
 
 class EvidenceStore:
@@ -64,9 +83,13 @@ class EvidenceStore:
             and not RESOURCE_MENTION_RE.fullmatch(o.fields["label"])
         }
         self.loaded: dict[str, Loaded] = {}
+        references = {o.fields["label"]: o for o in self.link_rows if USER_RE.fullmatch(o.fields["label"])}
+        catalog = self.catalog = Catalog({o.resource_id: o for o in self.link_rows}, labels, references)
         for f in self.files.values():
             if f.suffix in LOADERS:
                 self.loaded[f.file_id] = LOADERS[f.suffix](f.file_id, f.path, f.captured_at)
+            elif f.recording is not None:
+                self.loaded[f.file_id] = load_screenshot(f.file_id, f.recording, f.captured_at, catalog)
             elif f.supported:
                 self.loaded[f.file_id] = load_pdf(f.file_id, f.path, f.captured_at, labels)
 
