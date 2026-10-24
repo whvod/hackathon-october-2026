@@ -47,6 +47,14 @@ class ResourceView:
         """Time of the newest explicit observation, or '' when the resource was never observed."""
         return max((e.at for e in self.events if e.explicit), default="")
 
+    @property
+    def last_present(self) -> str:
+        """Time of the newest explicit observation of the resource existing, or '' when it was never seen existing.
+
+        A lookup that found nothing is an observation, but it is not a sighting of the record.
+        """
+        return max((e.at for e in self.events if e.explicit and e.state != "ABSENT"), default="")
+
 
 def _rank(e: Event) -> tuple:
     # On a tie a copy that still exists wins over one that is gone, so a violation is never hidden.
@@ -118,7 +126,7 @@ def absence_proof(store: EvidenceStore, view: ResourceView, audit_at: str, co_fi
     explicit = newest_explicit(view, {"ABSENT"}, audit_at)
     if explicit:
         return explicit.file_id
-    omissions = [e for e in view.omissions if e.captured_at <= audit_at and e.at >= view.last_seen]
+    omissions = [e for e in view.omissions if e.captured_at <= audit_at and e.at >= view.last_present]
     if not omissions:
         return ""
 

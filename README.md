@@ -55,9 +55,22 @@ python code/evaluation/main.py                 # score the sample split against 
 python code/evaluation/coverage.py             # which gold steps and cases the evidence loader can reach by content
 python code/evaluation/diff.py                 # per-case missing, extra and mis-cited steps against the sample gold
 python code/evaluation/telemetry.py -n 5       # re-print the last 5 recorded runs without re-running anything
+python code/evaluation/custom_cases.py --detail  # the hand-written evaluation cases, expected and actual steps
+python code/evaluation/mutation_check.py       # inject faults into the code and show which custom cases notice
+python code/evaluation/evaluation_report.py    # refresh the generated tables in evaluation_report.md (--check to verify)
+python code/evaluation/usage_report.py         # refresh usage_report.md from the recordings (--check to verify)
 ```
 
 Every test run runs `main.py` on both splits and appends one record to `code/evaluation/history.jsonl` (git-ignored). The dashboard printed at the end shows the last runs side by side: sample-split metrics, evidence-loader coverage, unlabeled eval-split drift (status counts, total steps, rows changed since the previous run), and which sample cases newly broke or got fixed. Label a run with `REGRESSION_NOTE="what changed"`. Raise the minimum scores in `code/evaluation/baseline.json` (answer quality) and `code/evaluation/coverage_baseline.json` (loader coverage) as the solution improves; dropping below them fails the tests.
+
+### Evaluation reports
+
+`code/evaluation/evaluation_report.md` and `code/evaluation/usage_report.md` are the required reports. Code keeps both current, so their numbers cannot drift from what the solution does:
+
+- `evaluation_report.md` is hand-written prose around tables that `evaluation_report.py` renders from a fresh run: sample scores with their counts, the sample cases that are not exact, the distribution and contract checks on the 518 answers, loader coverage, the custom cases, and fault injection. A test fails when the committed file is stale.
+- `custom_cases.py` holds the additional evaluation cases: tiny datasets in the real evidence formats (SQL snapshots, replica dumps, JSON bundles, service logs) whose expected steps were derived by hand from the contract, not from the solution's output.
+- `mutation_check.py` breaks one expression of the pipeline at a time, in a throwaway copy, and shows which custom cases notice, so a passing case is known to have teeth.
+- `usage_report.md` is rebuilt from the vision recordings by `usage_report.py`: the final run makes no live model call, and the report states the recorded tokens and cost of the 11 screenshot readings behind `output.csv`.
 
 ### Evidence loader
 
@@ -163,8 +176,8 @@ code/evaluation/evaluation_report.md
 code/evaluation/usage_report.md
 ```
 
-- `evaluation_report.md` must cover case, row, field, and sequence accuracy, at least three additional evaluation cases created by you, failures found, and improvements made.
-- `usage_report.md` must cover the final full-dataset run, including model providers and names, model calls, input and output tokens, total and average tokens per request, and estimated total and per-request cost. Include per-model and overall totals when using multiple models.
+- `evaluation_report.md` must cover case, row, field, and sequence accuracy, at least three additional evaluation cases created by you, failures found, and improvements made. **This solution's report is [`code/evaluation/evaluation_report.md`](./code/evaluation/evaluation_report.md).**
+- `usage_report.md` must cover the final full-dataset run, including model providers and names, model calls, input and output tokens, total and average tokens per request, and estimated total and per-request cost. Include per-model and overall totals when using multiple models. **This solution's report is [`code/evaluation/usage_report.md`](./code/evaluation/usage_report.md).**
 
 **Important:** Place `evaluation_report.md` and `usage_report.md` inside `code/evaluation/` (matching `code/evaluation/main.py` in this starter layout), write your complete evaluation metrics, custom evaluation test cases, and token/cost breakdowns directly inside those Markdown files, and keep prompts in source code or Markdown files. Automated code evaluation ignores raw data files (`.csv`, `.tsv`, `.json`, `.jsonl`, `.sql`, `.log`), so content stored only in those formats will not be visible to the code judge or AI interviewer.
 

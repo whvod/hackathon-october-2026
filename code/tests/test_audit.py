@@ -249,6 +249,16 @@ class AbsenceProofTests(unittest.TestCase):
         v = self.view(self.omission("multi", "2026-09-20T00:00:00Z"))
         self.assertEqual(absence_proof(self.Store, v, "2026-09-10T00:00:00Z", set()), "")
 
+    def test_a_not_found_captured_after_the_audit_does_not_hide_an_earlier_dump_that_omits_the_record(self):
+        late_not_found = Event("2026-09-09T12:00:00Z", "ABSENT", "lookup", "2026-09-12T00:00:00Z", "authoritative", True)
+        v = self.view(self.omission("multi", "2026-09-05T00:00:00Z"), explicit=late_not_found)
+        self.assertEqual(absence_proof(self.Store, v, "2026-09-10T00:00:00Z", set()), "multi")
+
+    def test_a_dump_older_than_the_last_sighting_proves_nothing(self):
+        seen = Event("2026-09-07T00:00:00Z", "PRESENT", "listing", "2026-09-07T00:00:00Z", "authoritative", True)
+        v = self.view(self.omission("multi", "2026-09-05T00:00:00Z"), explicit=seen)
+        self.assertEqual(absence_proof(self.Store, v, "2026-09-10T00:00:00Z", set()), "")
+
 
 # ---- planning ----------------------------------------------------------------------------------------------
 

@@ -300,3 +300,46 @@ branch=main
 repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
 worktree=main
 parent_agent=none
+
+## [2026-10-24T18:19:00-04:00] Status, completion estimate and deadline check
+
+User Prompt (verbatim, secrets redacted):
+what is left to do and what % are we in completion. need to check against deadlines
+
+Agent Response Summary:
+No official end time exists in the repository (AGENTS.md says it is not configured), and upstream's only new commit fixes the challenge URL typo in AGENTS.md (www instead of wwww). The contest page is login-only and the public event page says only "24-hour hackathon", so the only timing found is a third-party listing: start 24 Oct 2026 6:00 PM IST and a 24-hour sprint, which implies a probable but unverified end of 25 Oct 6:00 PM IST (8:30 AM Eastern), about 14h18m after this turn; the user was asked to confirm it on the contest page. Estimated completion is about 52% by a disclosed deliverable weighting: the solution, tests, wiki and recordings are done, while evaluation_report.md, usage_report.md, the README pass, the code.zip build, agent-trace.zip, interview prep and the final submission remain, roughly four hours of work by my estimate. A cross-check of unlabeled output found 69.7% INCOMPLETE against 68.8% in the sample gold, with near-identical splits per reported status. While preparing the agent-trace item I found the API key value in this session's trace file because the harness logged the diff of my earlier edit to .env, and one of my diagnostics printed a prefix of the key into the conversation by mistake; I told the user, recommended rotating the key and redacting the trace copy, and own the error: I should have asked the user to make that one-word edit.
+
+Actions:
+* Read-only: git fetch of upstream, search of the challenge documents and every upstream branch for deadline wording, re-read of problem_statement.md, web fetches and a web search for the event timing, a cross-tab of reported versus audited status
+* Listed this session's trace folder (names and sizes), scanned it for the key value without printing it, and located the occurrences by event type (a permission request and a tool result holding the diff of the .env edit)
+* No repository files changed except this log entry; nothing was committed or pushed this turn
+
+Context:
+tool=GitHub Copilot (Copilot SDK in VS Code)
+model=claude-sonnet-5.5
+branch=main
+repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
+worktree=main
+parent_agent=none
+
+## [2026-10-24T19:41:00-04:00] Deadline confirmed; reports, custom cases, and an absence-proof bug fixed
+
+User Prompt (verbatim, secrets redacted):
+It matches: ends Oct 25, 6:00 PM IST (8:30 AM Eastern)
+
+Agent Response Summary:
+With the deadline confirmed (Oct 25 08:30 Eastern, 12h48m after this turn), built the two required reports. usage_report.md is generated from the recordings, and evaluation_report.md is hand-written prose around tables that evaluation_report.py renders from a fresh run, with a test that fails when they go stale. Wrote nine hand-made evaluation cases (expected steps derived from the contract) and a fault-injection script, and 14 of 14 injected faults are noticed by at least one case. The report's own contract checks then exposed a real defect: 11 COMPLETE evaluation answers left the deleted account's verification without evidence, because absence_proof treated a not-found lookup captured after the audit as a sighting and rejected the dump that proved the deletion; the threshold is now the last time the record was seen present, 11 rows changed with no status change, the sample scores did not move, and a custom case plus two unit tests pin it. The suite passes (207 tests); nothing is committed yet.
+
+Actions:
+* Created code/evaluation/{usage_report.py,usage_report.md,custom_cases.py,mutation_check.py,evaluation_report.py,evaluation_report.md} and code/tests/{test_reports.py,test_custom_cases.py,test_mutation_check.py}
+* Edited code/evaluation/main.py (raw counts behind the metrics), code/audit/state.py (last_present), code/tests/test_audit.py, README.md
+* Ran the suite, the scorer, the fault-injection and mutation checks of the new tests in throwaway copies (deleted afterwards), and regenerated output.csv (11 rows changed, none of them statuses)
+* Read-only: evidence files and the wiki decisions page (temporary clone, deleted), git history, the 10 NOT_APPLICABLE requests, the coverage of every citation in the 518 answers
+
+Context:
+tool=GitHub Copilot (Copilot SDK in VS Code)
+model=claude-sonnet-5.5
+branch=main
+repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
+worktree=main
+parent_agent=none

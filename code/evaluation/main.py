@@ -24,41 +24,52 @@ def _key(step: dict) -> tuple:
     return tuple(step.get(f) for f in STEP_FIELDS if f != "step_no")
 
 
-def score_detailed(pred_path: Path, gold_path: Path) -> tuple[dict, set[str], set[str]]:
-    """Return (metrics, case_ids with correct status, case_ids with exactly correct status and steps)."""
+def tally(pred_path: Path, gold_path: Path) -> dict:
+    """Every count behind the metrics, so a report can show numerators and denominators."""
     pred, gold = _load(pred_path), _load(gold_path)
-    status_ok: set[str] = set()
-    seq_ok: set[str] = set()
-    tp = n_pred = n_gold = 0
-    field_ok = field_total = 0
+    t = {
+        "cases": len(gold), "status_ok": set(), "seq_ok": set(), "confusion": Counter(),
+        "matched": 0, "predicted": 0, "gold": 0, "field_ok": 0, "field_total": 0,
+        "gold_by_phase": Counter(), "matched_by_phase": Counter(),
+    }
     for cid, (g_status, g_steps) in gold.items():
         p_status, p_steps = pred.get(cid, (None, []))
+        t["confusion"][(g_status, p_status)] += 1
         if p_status == g_status:
-            status_ok.add(cid)
+            t["status_ok"].add(cid)
             if [_key(s) for s in p_steps] == [_key(s) for s in g_steps]:
-                seq_ok.add(cid)
+                t["seq_ok"].add(cid)
         g_keys, p_keys = Counter(map(_key, g_steps)), Counter(map(_key, p_steps))
-        tp += sum((g_keys & p_keys).values())
-        n_gold += len(g_steps)
-        n_pred += len(p_steps)
+        found = g_keys & p_keys
+        t["matched"] += sum(found.values())
+        t["gold"] += len(g_steps)
+        t["predicted"] += len(p_steps)
+        t["gold_by_phase"].update(s["phase"] for s in g_steps)
+        for key, count in found.items():
+            t["matched_by_phase"][key[0]] += count  # the key is every field but step_no, so it starts with the phase
         for i, g in enumerate(g_steps):
             p = p_steps[i] if i < len(p_steps) else {}
             for f in STEP_FIELDS:
-                field_total += 1
-                field_ok += p.get(f) == g.get(f)
-    n = len(gold)
-    precision = tp / n_pred if n_pred else 0.0
-    recall = tp / n_gold if n_gold else 1.0
+                t["field_total"] += 1
+                t["field_ok"] += p.get(f) == g.get(f)
+    return t
+
+
+def score_detailed(pred_path: Path, gold_path: Path) -> tuple[dict, set[str], set[str]]:
+    """Return (metrics, case_ids with correct status, case_ids with exactly correct status and steps)."""
+    t = tally(pred_path, gold_path)
+    precision = t["matched"] / t["predicted"] if t["predicted"] else 0.0
+    recall = t["matched"] / t["gold"] if t["gold"] else 1.0
     metrics = {
-        "cases": n,
-        "status_accuracy": len(status_ok) / n,
+        "cases": t["cases"],
+        "status_accuracy": len(t["status_ok"]) / t["cases"],
         "step_precision": precision,
         "step_recall": recall,
         "step_f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.0,
-        "field_accuracy": field_ok / field_total if field_total else 1.0,
-        "sequence_accuracy": len(seq_ok) / n,
+        "field_accuracy": t["field_ok"] / t["field_total"] if t["field_total"] else 1.0,
+        "sequence_accuracy": len(t["seq_ok"]) / t["cases"],
     }
-    return metrics, status_ok, seq_ok
+    return metrics, t["status_ok"], t["seq_ok"]
 
 
 def score(pred_path: Path, gold_path: Path) -> dict:
