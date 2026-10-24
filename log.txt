@@ -213,3 +213,90 @@ branch=main
 repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
 worktree=main
 parent_agent=none
+
+## [2026-10-24T16:39:00-04:00] No API key yet: built the vision pipeline offline
+
+User Prompt (verbatim, secrets redacted):
+I don't have a key for any of these yet
+
+Agent Response Summary:
+With no key available, picked Google Gemini's free tier as the lowest-friction path after checking the current official docs (free tier covers gemini-3.8-flash, keys come from Google AI Studio, free-tier content may be used to improve Google's products) and built everything that does not need a key. New code/vision package: strict JSON schema and validator, prompt, one provider client, record/replay cache keyed by image hash with original token usage, usage and cost accounting, an extraction CLI with one repair retry and Retry-After backoff, a review CLI and a minimal teaching script. New evidence/screensrc.py turns a transcription into observations: only catalog-anchored records, identifiers taken only from the regions that name a record, state from what the screen shows. The SDK's request and response shapes were verified offline against a mock HTTP server, which also exposed silent SDK retries that were switched off. 51 new offline tests plus 21 of 21 deliberate mutations caught; the 108 earlier tests are unchanged. No screenshot or any other data has been sent to any provider; the real extraction waits for the user's key.
+
+Actions:
+* Created code/vision/{__init__,schema,prompt,client,cache,usage,extract,review,hello}.py, code/vision/cache/ (empty), code/evidence/screensrc.py, code/tests/test_vision.py, requirements-live.txt
+* Edited code/evidence/{loader,audit,model,docsrc}.py (screenshots routed through recordings, shared phone-aware tokenizer), code/tests/test_evidence.py, README.md
+* pip installed google-genai 2.33.0; read Google's pricing, image, structured-output and key docs; mock-transport experiments only (no network call to a model API); ran the test suite and mutation checks in a throwaway temp copy (deleted afterwards)
+
+Context:
+tool=GitHub Copilot (Copilot SDK in VS Code)
+model=claude-sonnet-5.5
+branch=main
+repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
+worktree=main
+parent_agent=none
+
+## [2026-10-24T17:14:00-04:00] Key not found: the .env variable name was misspelled
+
+User Prompt (verbatim, secrets redacted):
+the python command did not find the .env file
+
+Agent Response Summary:
+Diagnosed with read-only structure checks that never printed the key: the .env file existed at the repository root and was read, but its one variable was named GEMENI_API_KEY (E for I), so GEMINI_API_KEY was never set, and my old "No API key found" message wrongly suggested the file itself was missing. The tagged .gitignore was unrelated (it only affects git; .env is ignored, untracked and in no commit). Fixed the name in the user's .env with a one-word edit that does not touch the value, then hardened the loader: it now accepts a UTF-8 byte-order mark, UTF-16 and bash-style export lines, and the new api_key_problem() reports the path it looked at, a .env.txt hint, an empty value, or a near-miss variable name, and never prints a value or an unrelated name. Verified with one real text-only call to gemini-3.8-flash: the first attempt got a temporary 503 high-demand reply and the second succeeded (17 tokens in, 58 out). No screenshot or project data has been sent to any provider; the real extraction waits for the user's go-ahead. The previous entry predates two client changes made after reading the docs (thinking_level low, image resolution high).
+
+Actions:
+* Read-only: listed the repo root, searched for env-like files, inspected .env size/encoding/variable names/value length only, git check-ignore
+* Edited .env (variable name only; the value was never read into the transcript), code/vision/{client,extract,hello}.py, code/tests/test_vision.py, README.md
+* Added 14 tests (loader tolerance, each missing-key message, secret never echoed); 11 of 11 deliberate breaks caught in a throwaway copy that held no .env (deleted afterwards); full suite 175 tests OK with no score change
+* Ran python code\vision\hello.py twice against the real model (text-only generic question), once 503 then success; appended this entry to log.txt
+
+Context:
+tool=GitHub Copilot (Copilot SDK in VS Code)
+model=claude-sonnet-5.5
+branch=main
+repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
+worktree=main
+parent_agent=none
+
+## [2026-10-24T17:34:00-04:00] Ran the real screenshot extraction: 11 recorded
+
+User Prompt (verbatim, secrets redacted):
+Yes, run the real extraction now (Recommended)
+
+Agent Response Summary:
+Ran the real extraction after the user's go-ahead: one screenshot first to validate the live request format, then the other ten, then the last one; all 11 screenshots are now recorded with google/gemini-3.8-flash (prompt screen-v1), 15,140 input and 7,216 output tokens in total, about $0.04 at list price, every answer valid on the first try. Free-tier 503 and 429 replies were retried by the backoff; Google's "retry in 9 hours" hint was wrong twice (the 60-second retry succeeded), so no stop-on-quota logic was added. Every transcription was checked against the images: all identifiers are correct, with two cosmetic quirks in unused fields; the marketing console shows a different person than its catalog link (case_63), so the catalog stays the authority on ownership and the conflict is flagged by review.py. Effect on the unlabeled eval split: 11 rows changed (9 became INCOMPLETE with one finding, one remediation and one verification each; case_45 now cites the newer screenshot; case_46 gains a tombstone-redacted verification); sample scores are unchanged because no sample gold cites a screenshot. 175 tests pass with the four real-recording tests now active, and a clean run with no key, no SDK and no .env reproduces a byte-identical output.csv.
+
+Actions:
+* Ran python code\vision\extract.py (real calls to Google's Gemini API; the 11 fictional screenshots from dataset/evidence/images were sent, nothing else): first --only backup_restore, then the other ten (stopped with stop_powershell once 10 of 11 were saved), then --only marketing
+* Wrote 11 recordings to code/vision/cache/ (45.8 KB; transcriptions and token usage only); checked that the key value appears in no file under code/, output.csv, log.txt or README.md
+* Edited README.md; regenerated output.csv (still not final); full test suite as telemetry run #13; clean-run reproducibility check in a throwaway copy (deleted afterwards); removed my temp files
+
+Context:
+tool=GitHub Copilot (Copilot SDK in VS Code)
+model=claude-sonnet-5.5
+branch=main
+repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
+worktree=main
+parent_agent=none
+
+## [2026-10-24T18:08:00-04:00] Architecture overview, publish the code, add the wiki
+
+User Prompt (verbatim, secrets redacted):
+OK PAUSE, time for an architechture overview. lets break down everything going on in this code. commit all of the code into https://github.com/whvod/hackathon-october-2026.git and add a wiki with the overview of architecture and how to use this and how it works https://github.com/whvod/hackathon-october-2026/wiki
+
+Agent Response Summary:
+Re-read every logic module (identity, classifier, state engine, planner, account recovery, linking, the six evidence loaders, the vision package, the evaluation tooling and the test layout) and wrote an 11-page wiki: Home, Problem and Approach, Architecture, How It Works, Evidence Loader, Vision Pipeline, Usage, Testing and Telemetry, Code Map, Decisions and Limitations and a sidebar, with Mermaid diagrams and worked examples taken from real cases. The draft was fact-checked against the code and the data and about ten imprecise or wrong statements were corrected before publishing (for example a record that was linked by email, not by catalog row, and an account that came from content, not from the inference stage). Checks before the push: the target repo exists, is private and was empty, its wiki was already initialized, the API key appears in none of the 166 files to be committed nor anywhere in the history, and .env is ignored. Three commits (vision pipeline, regenerated output.csv, README and wiki link) were pushed to the new remote whvod, and the 11 wiki pages were pushed to its wiki; a fresh clone of the wiki and a listing of the remote tree confirmed both. Not done and flagged to the user: the Mermaid diagrams could not be render-tested (Node is not installed here), and the evaluation_report.md and usage_report.md deliverables are still to be written.
+
+Actions:
+* Read-only: agent_trace_instructions.md (it covers the separate agent-trace.zip submission, so no action for the push), git remotes and history, the GitHub API (HTTP status only) and git ls-remote on the repo and its wiki
+* Computed dataset and output statistics and ran code/evaluation/diff.py to describe the ten inexact sample cases; verified claims against the code before publishing
+* Created 10 wiki pages and edited the default Home page in a temporary clone of https://github.com/whvod/hackathon-october-2026.wiki.git; pushed e1aea6f..69bfaad; verified with a fresh clone (11 of 11 pages identical)
+* Edited README.md (pointer to the wiki); scanned 166 files and the full history for the API key (none); added the git remote whvod; made commits e7215c7, a786f41 and f12f4b6; pushed main to whvod (45 commits; local main now tracks whvod/main, origin is unchanged)
+* Removed my temporary clones and folders; appended this entry to log.txt and committed and pushed it in a final commit
+
+Context:
+tool=GitHub Copilot (Copilot SDK in VS Code)
+model=claude-sonnet-5.5
+branch=main
+repo_root=C:\Users\17046\git\hackerrank-orchestrate-october26
+worktree=main
+parent_agent=none
