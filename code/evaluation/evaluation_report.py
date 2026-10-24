@@ -34,7 +34,7 @@ PHASES = ("FINDING", "REMEDIATION", "VERIFICATION")
 
 # Why a gold step cannot be found, by the kind of step. Anything else is flagged so that it gets a written explanation.
 CAUSES = {
-    "VERIFY_RECORD_ANONYMIZED": "the anonymized analytics record carries no identifier, so nothing ties it to this person",
+    "VERIFY_RECORD_ANONYMIZED": "the anonymized analytics record carries no identifier, and the activity stream does not name it uniquely",
     "VERIFY_RECORD_PRESENT": "the retained record appears in no evidence file",
     "VERIFY_RECORD_ABSENT": "the deleted account has no profile left to match, and the activity stream does not identify it uniquely",
 }

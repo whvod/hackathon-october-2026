@@ -1,14 +1,15 @@
-"""Recover the account of a request whose account never appears in the evidence next to an identifier.
+"""Recover a record of a request that never appears in the evidence next to an identifier.
 
-A deleted account leaves no profile to match by email, but the deletion worker's activity rows still name it.
-The activity stream is global, so a row is attributed to a request only by an inference, not by content:
+A deleted account leaves no profile to match by email, and an anonymized analytics record has had its identifiers removed
+on purpose. In both cases the deletion worker's activity rows still name the resource. The activity stream is global, so a
+row is attributed to a request only by an inference, not by content:
 
 * the workflow's report (`reported_at`) follows the operation that produced it, so the row sits just before it;
 * the row's result tends to agree with the reported status (SUCCESS for COMPLETE, PARTIAL, FAILED for NOT_STARTED);
-* an account that appears in a file about the same person is preferred over one that appears nowhere near them;
-* each account belongs to one request, so every assignment removes that account from the other requests.
+* a record that appears in a file about the same person is preferred over one that appears nowhere near them;
+* each record belongs to one request, so every assignment removes that record from the other requests.
 
-A request is assigned only when exactly one account is left. Ambiguity leaves it unassigned rather than guessed.
+A request is assigned only when exactly one record is left. Ambiguity leaves it unassigned rather than guessed.
 """
 from __future__ import annotations
 
@@ -26,39 +27,50 @@ AFTER_REPORT = timedelta(minutes=15)
 
 
 @dataclass(frozen=True)
-class AccountRow:
+class ActivityRow:
     resource_id: str
     at: datetime
     result: str
+
+
+AccountRow = ActivityRow  # the rows of deleted accounts were the first use
 
 
 def _time(text: str) -> datetime:
     return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
 
 
-def load_account_rows(dataset_dir: Path) -> list[AccountRow]:
+def load_activity_rows(dataset_dir: Path, event_type: str, target_system: str) -> list[ActivityRow]:
     path = Path(dataset_dir) / "system_activity.csv"
     if not path.exists():
         return []
     with open(path, encoding="utf-8", newline="") as fh:
         return [
-            AccountRow(r["resource_id"], _time(r["event_time"]), r["reported_result"])
+            ActivityRow(r["resource_id"], _time(r["event_time"]), r["reported_result"])
             for r in csv.DictReader(fh)
-            if r["event_type"] == "DELETE_RECORD" and r["target_system"] == "account_service"
+            if r["event_type"] == event_type and r["target_system"] == target_system
         ]
+
+
+def load_account_rows(dataset_dir: Path) -> list[ActivityRow]:
+    return load_activity_rows(dataset_dir, "DELETE_RECORD", "account_service")
+
+
+def load_analytics_rows(dataset_dir: Path) -> list[ActivityRow]:
+    return load_activity_rows(dataset_dir, "ANONYMIZE_RECORD", "analytics_platform")
 
 
 def assign_accounts(
     cases: list[dict],
-    rows: list[AccountRow],
+    rows: list[ActivityRow],
     taken: set[str],
     near_person: Callable[[str, str], bool],
 ) -> dict[str, str]:
-    """Map case_id -> account id for the cases whose account is still unknown.
+    """Map case_id -> record id for the cases whose record is still unknown.
 
-    `taken` holds accounts already tied to someone by content. `near_person(case_id, account)` says whether the
-    account is listed in a file about the case's person where that listing is expected. It only breaks ties: plain
-    elimination runs first, because a file that lists several people's accounts cannot say whose is whose.
+    `taken` holds records already tied to someone by content. `near_person(case_id, record)` says whether the
+    record is listed in a file about the case's person where that listing is expected. It only breaks ties: plain
+    elimination runs first, because a file that lists several people's records cannot say whose is whose.
     """
     candidates: dict[str, set[str]] = {}
     for case in cases:

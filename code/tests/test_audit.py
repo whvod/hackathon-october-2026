@@ -19,6 +19,7 @@ from audit.plan import build_plan  # noqa: E402
 from audit.rules import Rules  # noqa: E402
 from audit.state import Event, ResourceView, absence_proof, build_view  # noqa: E402
 from contract import DATASET, OPERATIONS, read_rows, validate_output  # noqa: E402
+from evaluation.custom_cases import inventory as full_inventory  # noqa: E402
 from evidence import EvidenceStore  # noqa: E402
 from pipeline import Pipeline  # noqa: E402
 from support import write_dataset  # noqa: E402
@@ -530,6 +531,102 @@ COMMIT;
         )
 
 
+class GuessedAnalyticsPipelineTests(unittest.TestCase):
+    """An anonymized analytics record has no identifier left, so a completed audit finds it through the activity stream."""
+
+    AUDIT = "INSERT INTO security_audit_records VALUES ('audit_record_{n}', 'user_{n}', 'ACCOUNT_CLOSURE', '2031-09-05T00:00:00Z', '2026-09-09T07:22:00Z');"
+    ANONYMOUS = "INSERT INTO customer_analytics_profiles VALUES ('{record}', NULL, NULL, NULL, NULL, 'returning_customer', '2026-09-09T07:30:00Z');"
+    SUPPORT = "INSERT INTO support_records VALUES ('support_{n}', NULL, 'Person {n}', 'p{n}@x.com', NULL, 'Where is my parcel?', '2026-09-09T07:00:00Z');"
+    NAMED_BY_ACTIVITY = [("2026-09-08T11:10:00Z", "analytics_55")]
+
+    @staticmethod
+    def request(n: int) -> dict:
+        return {
+            "case_id": f"case_{n}", "email": f"p{n}@x.com", "requested_at": "2026-09-05T09:00:00Z", "reported_status": "COMPLETE",
+            "reported_at": "2026-09-08T12:00:00Z", "audit_at": "2026-09-12T12:00:00Z", "request_text": "Please delete my account.",
+        }
+
+    def world(self, rows, activity, people=(1,), event="ANONYMIZE_RECORD"):
+        root = Path(tempfile.mkdtemp(prefix="guess_analytics_"))
+        self.addCleanup(shutil.rmtree, root, True)
+        cases = [self.request(n) for n in people]
+        write_dataset(
+            root,
+            [("evidence_01", "evidence/databases/customer_data_inventory_20260910.sql", full_inventory("2026-09-10T08:00:00Z", *rows), "2026-09-10T08:00:00Z", "inventory_export")],
+            activity_rows=[[f"activity_{i}", at, event, "deletion_worker", "analytics_platform", record, "SUCCESS", "x"] for i, (at, record) in enumerate(activity, 1)],
+            identities=[[f"user_{n}", f"Person {n}", f"p{n}@x.com", f"+1 202 555 01{n:02d}", hashlib.sha256(f"p{n}@x.com".encode()).hexdigest(), "2026-01-01T00:00:00Z"] for n in people],
+            rules_from=DATASET / "deletion_rules.csv",
+            requests=cases,
+        )
+        return Pipeline(root), cases
+
+    @staticmethod
+    def operations(steps):
+        return [(s["operation"], s["resource_id"], s["evidence_id"]) for s in steps]
+
+    def test_a_completed_audit_verifies_the_anonymized_record_the_activity_stream_names(self):
+        pipeline, (case,) = self.world([self.AUDIT.format(n=1), self.ANONYMOUS.format(record="analytics_55")], self.NAMED_BY_ACTIVITY)
+        self.assertEqual(pipeline.guessed_analytics, {"case_1": "analytics_55"})
+        status, steps = pipeline.solve(case)
+        self.assertEqual(status, "COMPLETE")
+        self.assertEqual(
+            self.operations(steps),
+            [("VERIFY_RECORD_PRESENT", "audit_record_1", "evidence_01"), ("VERIFY_RECORD_ANONYMIZED", "analytics_55", "evidence_01")],
+        )
+
+    def test_an_incomplete_audit_does_not_invent_one(self):
+        pipeline, (case,) = self.world([self.AUDIT.format(n=1), self.SUPPORT.format(n=1), self.ANONYMOUS.format(record="analytics_55")], self.NAMED_BY_ACTIVITY)
+        status, steps = pipeline.solve(case)
+        self.assertEqual(status, "INCOMPLETE")
+        self.assertEqual(pipeline.guessed_analytics, {})
+        self.assertNotIn("analytics_55", [s["resource_id"] for s in steps])
+
+    def test_two_requests_competing_for_two_records_are_both_left_unassigned(self):
+        rows = [self.AUDIT.format(n=1), self.AUDIT.format(n=2), self.ANONYMOUS.format(record="analytics_55"), self.ANONYMOUS.format(record="analytics_56")]
+        pipeline, cases = self.world(rows, [("2026-09-08T11:10:00Z", "analytics_55"), ("2026-09-08T11:11:00Z", "analytics_56")], people=(1, 2))
+        self.assertEqual(pipeline.guessed_analytics, {})
+        for case in cases:
+            self.assertNotIn("VERIFY_RECORD_ANONYMIZED", [s["operation"] for s in pipeline.solve(case)[1]])
+
+    def test_a_row_outside_the_reporting_window_names_nobody(self):
+        pipeline, (case,) = self.world([self.AUDIT.format(n=1), self.ANONYMOUS.format(record="analytics_55")], [("2026-09-02T11:10:00Z", "analytics_55")])
+        self.assertEqual(pipeline.guessed_analytics, {})
+
+    def test_a_record_the_evidence_shows_identifiable_is_never_used_and_never_changes_the_status(self):
+        stranger = "INSERT INTO customer_analytics_profiles VALUES ('analytics_55', NULL, 'z@x.com', NULL, NULL, 'returning_customer', '2026-09-09T07:30:00Z');"
+        pipeline, (case,) = self.world([self.AUDIT.format(n=1), stranger], self.NAMED_BY_ACTIVITY)
+        self.assertEqual(pipeline.guessed_analytics, {"case_1": "analytics_55"})  # the activity stream names it
+        status, steps = pipeline.solve(case)
+        self.assertEqual(status, "COMPLETE")  # a guess must not turn a completed audit into an incomplete one
+        self.assertNotIn("analytics_55", [s["resource_id"] for s in steps])
+
+    def test_a_record_that_appears_in_no_evidence_gets_no_step_because_it_could_not_cite_a_file(self):
+        pipeline, (case,) = self.world([self.AUDIT.format(n=1)], [("2026-09-08T11:10:00Z", "analytics_77")])
+        self.assertEqual(pipeline.guessed_analytics, {"case_1": "analytics_77"})
+        self.assertEqual(self.operations(pipeline.solve(case)[1]), [("VERIFY_RECORD_PRESENT", "audit_record_1", "evidence_01")])
+
+    def test_a_record_already_linked_by_content_is_not_offered_to_another_request(self):
+        linked = "INSERT INTO customer_analytics_profiles VALUES ('analytics_55', NULL, 'p2@x.com', NULL, NULL, 'returning_customer', '2026-09-09T07:30:00Z');"
+        pipeline, _ = self.world([self.AUDIT.format(n=1), self.AUDIT.format(n=2), linked], self.NAMED_BY_ACTIVITY, people=(1, 2))
+        self.assertNotIn("case_1", pipeline.guessed_analytics)
+
+    def test_a_request_whose_record_is_already_linked_does_not_compete_for_the_activity_rows(self):
+        exposed = "INSERT INTO customer_analytics_profiles VALUES ('analytics_11', NULL, 'p1@x.com', NULL, NULL, 'returning_customer', '2026-09-09T07:30:00Z');"
+        rows = [self.AUDIT.format(n=1), self.AUDIT.format(n=2), exposed, self.ANONYMOUS.format(record="analytics_55")]
+        pipeline, _ = self.world(rows, self.NAMED_BY_ACTIVITY, people=(1, 2))
+        self.assertEqual(pipeline.guessed_analytics, {"case_2": "analytics_55"})
+
+    def test_only_a_record_of_the_analytics_kind_is_ever_added(self):
+        redacted_ticket = "INSERT INTO support_records VALUES ('support_9', NULL, NULL, NULL, NULL, 'Where is my parcel?', '2026-09-09T07:00:00Z');"
+        pipeline, (case,) = self.world([self.AUDIT.format(n=1), redacted_ticket], [("2026-09-08T11:10:00Z", "support_9")])
+        self.assertEqual(pipeline.guessed_analytics, {"case_1": "support_9"})  # the activity stream names it, but it is a support ticket
+        self.assertEqual(self.operations(pipeline.solve(case)[1]), [("VERIFY_RECORD_PRESENT", "audit_record_1", "evidence_01")])
+
+    def test_only_anonymization_rows_name_an_analytics_record(self):
+        pipeline, _ = self.world([self.AUDIT.format(n=1), self.ANONYMOUS.format(record="analytics_55")], self.NAMED_BY_ACTIVITY, event="DELETE_RECORD")
+        self.assertEqual(pipeline.guessed_analytics, {})
+
+
 @lru_cache(maxsize=1)
 def real_pipeline() -> Pipeline:
     return Pipeline(DATASET)
@@ -549,6 +646,22 @@ class RealAccountAssignmentTests(unittest.TestCase):
                 wrong.append((case_id, account, truth))
         self.assertEqual(wrong, [])
         self.assertGreaterEqual(right, 16)
+
+
+class RealAnalyticsAssignmentTests(unittest.TestCase):
+    def test_assigned_analytics_records_on_the_samples_are_never_wrong(self):
+        gold = {r["case_id"]: json.loads(r["steps_json"]) for r in read_rows(DATASET / "sample_output.csv")}
+        wrong, right = [], 0
+        for case_id, record in real_pipeline().guessed_analytics.items():
+            if case_id not in gold:
+                continue
+            verified = {s["resource_id"] for s in gold[case_id] if s["operation"] == "VERIFY_RECORD_ANONYMIZED"}
+            if record in verified:
+                right += 1
+            else:
+                wrong.append((case_id, record, sorted(verified)))
+        self.assertEqual(wrong, [])
+        self.assertGreaterEqual(right, 2)
 
 
 class RealOutputTests(unittest.TestCase):

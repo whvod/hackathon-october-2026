@@ -14,12 +14,12 @@
 | Measure | Result | What was counted |
 |---|---|---|
 | **Case-level status accuracy** | **100.0%** | 32 of 32 cases have the right `deletion_status` |
-| **Step-level accuracy** | precision **100.0%**, recall **94.3%**, F1 **97.1%** | 182 of 193 gold steps found; 0 steps that are not in the gold |
-| **Field-level accuracy** | **90.7%** | 1,226 of 1,351 step fields equal the gold field at the same position |
-| **Sequence accuracy** | **68.8%** | 22 of 32 cases are exactly right: status, every step, every evidence id, and the order |
+| **Step-level accuracy** | precision **100.0%**, recall **95.3%**, F1 **97.6%** | 184 of 193 gold steps found; 0 steps that are not in the gold |
+| **Field-level accuracy** | **91.4%** | 1,235 of 1,351 step fields equal the gold field at the same position |
+| **Sequence accuracy** | **71.9%** | 23 of 32 cases are exactly right: status, every step, every evidence id, and the order |
 <!-- /generated:headline -->
 
-Every sample status is right. Every step the solution produces is correct, correctly cited and in the right place; what it misses is 11 verification steps for records that no identifier in the evidence connects to the person (section 3.3).
+Every sample status is right. Every step the solution produces is correct, correctly cited and in the right place; what it misses is verification steps for records that no identifier in the evidence connects to the person (section 3.3).
 
 ## 2. How each figure is computed
 
@@ -55,8 +55,8 @@ The scorer is `code/evaluation/main.py`, run as `python code/evaluation/main.py`
 |---|---|---|---|
 | `FINDING` | 41 | 41 | 100.0% |
 | `REMEDIATION` | 41 | 41 | 100.0% |
-| `VERIFICATION` | 111 | 100 | 90.1% |
-| **All steps** | 193 | 182 | 94.3% |
+| `VERIFICATION` | 111 | 102 | 91.9% |
+| **All steps** | 193 | 184 | 95.3% |
 <!-- /generated:sample-phases -->
 
 Findings and remediation are complete. Every miss is in verification.
@@ -66,26 +66,24 @@ Findings and remediation are complete. Every miss is in verification.
 *Generated.*
 
 <!-- generated:inexact -->
-10 of 32 cases are not exactly right. Across them there are **0** extra steps, **0** steps citing the wrong evidence, and **0** cases whose found steps are out of order: every miss is a step that is **missing**.
+9 of 32 cases are not exactly right. Across them there are **0** extra steps, **0** steps citing the wrong evidence, and **0** cases whose found steps are out of order: every miss is a step that is **missing**.
 
 | Case | Steps found | Missing step | Why the solution cannot find it |
 |---|---|---|---|
-| `case_03` | 2 of 3 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_9406` (cites `evidence_94`) | the anonymized analytics record carries no identifier, so nothing ties it to this person |
-| `case_04` | 0 of 2 | `VERIFY_RECORD_ABSENT` on `account_service/account_004` (cites `evidence_54`) | the deleted account has no profile left to match, and the activity stream does not identify it uniquely |
-| `case_04` | 0 of 2 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_901` (cites `evidence_56`) | the anonymized analytics record carries no identifier, so nothing ties it to this person |
+| `case_03` | 2 of 3 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_9406` (cites `evidence_94`) | the anonymized analytics record carries no identifier, and the activity stream does not name it uniquely |
+| `case_04` | 1 of 2 | `VERIFY_RECORD_ABSENT` on `account_service/account_004` (cites `evidence_54`) | the deleted account has no profile left to match, and the activity stream does not identify it uniquely |
 | `case_18` | 13 of 14 | `VERIFY_RECORD_PRESENT` on `security_service/audit_record_6645` | the retained record appears in no evidence file |
 | `case_20` | 7 of 8 | `VERIFY_RECORD_PRESENT` on `security_service/audit_record_5569` | the retained record appears in no evidence file |
-| `case_21` | 2 of 3 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_5335` (cites `evidence_92`) | the anonymized analytics record carries no identifier, so nothing ties it to this person |
 | `case_23` | 7 of 8 | `VERIFY_RECORD_ABSENT` on `account_service/account_410` | the deleted account has no profile left to match, and the activity stream does not identify it uniquely |
-| `case_25` | 2 of 3 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_1895` (cites `evidence_92`) | the anonymized analytics record carries no identifier, so nothing ties it to this person |
-| `case_26` | 5 of 6 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_4566` (cites `evidence_92`) | the anonymized analytics record carries no identifier, so nothing ties it to this person |
-| `case_27` | 5 of 6 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_4574` (cites `evidence_92`) | the anonymized analytics record carries no identifier, so nothing ties it to this person |
-| `case_28` | 5 of 6 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_6077` (cites `evidence_92`) | the anonymized analytics record carries no identifier, so nothing ties it to this person |
+| `case_25` | 2 of 3 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_1895` (cites `evidence_92`) | the anonymized analytics record carries no identifier, and the activity stream does not name it uniquely |
+| `case_26` | 5 of 6 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_4566` (cites `evidence_92`) | the anonymized analytics record carries no identifier, and the activity stream does not name it uniquely |
+| `case_27` | 5 of 6 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_4574` (cites `evidence_92`) | the anonymized analytics record carries no identifier, and the activity stream does not name it uniquely |
+| `case_28` | 5 of 6 | `VERIFY_RECORD_ANONYMIZED` on `analytics_platform/analytics_6077` (cites `evidence_92`) | the anonymized analytics record carries no identifier, and the activity stream does not name it uniquely |
 <!-- /generated:inexact -->
 
 The misses fall into three groups. In each, the evidence does not identify the record uniquely, so the solution leaves the step out instead of guessing:
 
-- **Anonymized analytics records (7 steps, cases 03, 04, 21, 25 to 28).** An anonymized record has had its identifiers removed on purpose, so no content ties it to a person. The only link is the activity stream, which is ambiguous for some pairs of cases (25 with 26, and 27 with 28, are symmetric). A guess would trade a missing step for a possibly wrong one, so none is made.
+- **Anonymized analytics records (cases 03 and 25 to 28).** An anonymized record has had its identifiers removed on purpose, so no content ties it to a person. The only link is the activity stream: the deletion worker's anonymization row shortly before the workflow reported. The solution uses that link only for a completed audit, only when one candidate row is left after elimination across all requests, and only when a file captured by `audit_at` shows the record anonymized (section 7 explains why). It recovers the record in two sample cases, 04 and 21. In each case that remains, two candidate rows are left and nothing in the evidence separates them: cases 25 and 26 share a window and the same two rows, and so do 27 and 28, and case 03 has two rows left in its window. A guess would trade a missing step for a possibly wrong one, so none is made.
 - **Retained audit records that appear in no evidence file (cases 18 and 20).** The gold expects a check that the record is still present. Nothing in the dataset mentions it, so there is nothing to cite or to find.
 - **Deleted accounts that could not be assigned (cases 04 and 23).** A deleted account has no profile left to match. The solution recovers such accounts by elimination from the activity stream and assigns only when exactly one candidate remains. For case 04 no activity row exists, and for case 23 three candidates remain.
 
@@ -97,8 +95,8 @@ The misses fall into three groups. In each, the evidence does not identify the r
 | Split | Requests | `COMPLETE` | `INCOMPLETE` | `NOT_APPLICABLE` | `INCOMPLETE` among authorized | Steps |
 |---|---|---|---|---|---|---|
 | 32 public samples, gold answers | 32 | 10 (31.2%) | 22 (68.8%) | 0 (0.0%) | 68.8% | 193 |
-| 32 public samples, our predictions | 32 | 10 (31.2%) | 22 (68.8%) | 0 (0.0%) | 68.8% | 182 |
-| **518 evaluation requests, our predictions** | 518 | 154 (29.7%) | 354 (68.3%) | 10 (1.9%) | 69.7% | 2,981 |
+| 32 public samples, our predictions | 32 | 10 (31.2%) | 22 (68.8%) | 0 (0.0%) | 68.8% | 184 |
+| **518 evaluation requests, our predictions** | 518 | 154 (29.7%) | 354 (68.3%) | 10 (1.9%) | 69.7% | 3,026 |
 
 | Workflow's reported status | Samples (gold): answered `INCOMPLETE` | Evaluation (predicted): answered `INCOMPLETE` |
 |---|---|---|
@@ -109,13 +107,13 @@ The misses fall into three groups. In each, the evidence does not identify the r
 | Check on the 518 predicted rows | Violations | Out of |
 |---|---|---|
 | `contract.validate_output`: one row per request id in order, status vocabulary, step fields and numbering, legal operation/phase/state, phase order, no evidence on remediation, empty steps for `NOT_APPLICABLE` | 0 | 518 rows |
-| Cited evidence ids that are not in `evidence_files.csv` | 0 | 1,085 cited steps |
-| Cited evidence captured after the case's `audit_at` | 0 | 1,085 cited steps |
+| Cited evidence ids that are not in `evidence_files.csv` | 0 | 1,130 cited steps |
+| Cited evidence captured after the case's `audit_at` | 0 | 1,130 cited steps |
 | Findings that cite no evidence | 0 | 712 findings |
 | Remediation or verification steps of an `INCOMPLETE` case that cite evidence | 0 | 1,896 steps |
-| Steps of a `COMPLETE` case that cite no evidence | 0 | 373 steps |
-| Cited steps whose file does not contain the resource, either as a record or as an omission from a complete listing | 0 | 1,085 cited steps |
-| Cited steps whose file shows a different state from the one the step claims | 0 | 1,085 cited steps |
+| Steps of a `COMPLETE` case that cite no evidence | 0 | 418 steps |
+| Cited steps whose file does not contain the resource, either as a record or as an omission from a complete listing | 0 | 1,130 cited steps |
+| Cited steps whose file shows a different state from the one the step claims | 0 | 1,130 cited steps |
 <!-- /generated:eval-split -->
 
 How to read the tables:
@@ -167,6 +165,8 @@ The expected steps were written out by hand from the problem statement's contrac
 | 7 | A snapshot that merely lacks the record is not proof of deletion | `INCOMPLETE` | 3 | pass |
 | 8 | A later snapshot that shows the ticket already fixed must not change the answer | `INCOMPLETE` | 3 | pass |
 | 9 | A log that found the account gone was captured after the audit, so an earlier dump must be cited | `COMPLETE` | 2 | pass |
+| 10 | An anonymized analytics record that no identifier ties to her | `COMPLETE` | 2 | pass |
+| 11 | An incomplete audit does not borrow an analytics record from the activity stream | `INCOMPLETE` | 3 | pass |
 
 #### Case 1: Historical email, and a replica that still holds the account
 
@@ -307,6 +307,33 @@ _No steps: nothing is authorized._
 |---|---|---|---|---|---|
 | 1 | VERIFICATION | `VERIFY_RECORD_ABSENT` | `account_service` | `account_9900` | `evidence_01` |
 | 2 | VERIFICATION | `VERIFY_RECORD_PRESENT` | `security_service` | `audit_record_9900` | `evidence_01` |
+
+#### Case 10: An anonymized analytics record that no identifier ties to her
+
+**Why this case exists.** Her account is gone and the audit is COMPLETE, but the policy also requires her analytics profile to be anonymized, and the audit must verify that. An anonymized record has no identifier left, so no content ties it to her; only the deletion worker's activity stream names it, in the hour before her workflow reported. A second anonymization row, months earlier and for someone else, lies outside her window and must not be used. The neighbour's own records sit in the same dump.
+
+- **Request** `custom_10`, reported `COMPLETE`, audited at 2026-09-12T12:00:00Z: "Please delete my account and anonymize anything your analytics keep about me."
+- **Evidence:** `evidence_01` = `customer_data_inventory_20260910.sql` (captured 2026-09-10T08:00:00Z)
+- **Expected answer, written by hand from the contract:** `COMPLETE`, 2 steps. **The solution's answer is identical**
+
+| # | Phase | Operation | System | Resource | Evidence |
+|---|---|---|---|---|---|
+| 1 | VERIFICATION | `VERIFY_RECORD_PRESENT` | `security_service` | `audit_record_9950` | `evidence_01` |
+| 2 | VERIFICATION | `VERIFY_RECORD_ANONYMIZED` | `analytics_platform` | `analytics_9950` | `evidence_01` |
+
+#### Case 11: An incomplete audit does not borrow an analytics record from the activity stream
+
+**Why this case exists.** A support ticket still carries her name and email, so the audit is INCOMPLETE. An anonymization row in her reporting window names an anonymized analytics record that belongs to somebody else. Attributing such rows by timing is only trusted for a completed audit, because elsewhere it invents records for people who have none. The plan covers the ticket and nothing else.
+
+- **Request** `custom_11`, reported `NOT_STARTED`, audited at 2026-09-12T12:00:00Z: "Delete my account and anything that identifies me."
+- **Evidence:** `evidence_01` = `customer_data_inventory_20260910.sql` (captured 2026-09-10T08:00:00Z)
+- **Expected answer, written by hand from the contract:** `INCOMPLETE`, 3 steps. **The solution's answer is identical**
+
+| # | Phase | Operation | System | Resource | Evidence |
+|---|---|---|---|---|---|
+| 1 | FINDING | `REPORT_EXPOSED_PII` | `support_platform` | `support_9960` | `evidence_01` |
+| 2 | REMEDIATION | `REDACT_RECORD` | `support_platform` | `support_9960` | (empty) |
+| 3 | VERIFICATION | `VERIFY_RECORD_REDACTED` | `support_platform` | `support_9960` | (empty) |
 <!-- /generated:custom-cases -->
 
 ### 6.1 Do the cases have teeth? Fault injection
@@ -316,7 +343,7 @@ A passing case proves little unless it would fail when the code is wrong. `code/
 *Generated.*
 
 <!-- generated:fault-injection -->
-**14 of 14** injected faults are noticed by at least one custom case.
+**17 of 17** injected faults are noticed by at least one custom case.
 
 | Fault injected into one line of the code | File | Custom cases that fail |
 |---|---|---|
@@ -326,11 +353,14 @@ A passing case proves little unless it would fail when the code is wrong. `code/
 | no omission is ever trusted | `audit/state.py` | `compliant-deletion-with-retained-records` |
 | a record from before the request is kept | `pipeline.py` | `earlier-story-is-ignored` |
 | only the authoritative copy is judged | `audit/plan.py` | `historical-email-replica-drift` |
-| the operation order is ignored | `audit/plan.py` | `compliant-deletion-with-retained-records`, `everything-at-once-ordering-and-decoys` |
+| the operation order is ignored | `audit/plan.py` | `compliant-deletion-with-retained-records`, `everything-at-once-ordering-and-decoys`, `anonymized-analytics-record-named-only-by-the-activity-stream` |
 | an INCOMPLETE plan cites evidence for its checks | `audit/plan.py` | `everything-at-once-ordering-and-decoys` |
-| a COMPLETE plan cites no evidence | `audit/plan.py` | `compliant-deletion-with-retained-records`, `proof-of-a-deleted-account-comes-from-before-the-audit` |
-| retained and redacted records are not verified | `audit/plan.py` | `compliant-deletion-with-retained-records`, `everything-at-once-ordering-and-decoys`, `proof-of-a-deleted-account-comes-from-before-the-audit` |
+| a COMPLETE plan cites no evidence | `audit/plan.py` | `compliant-deletion-with-retained-records`, `proof-of-a-deleted-account-comes-from-before-the-audit`, `anonymized-analytics-record-named-only-by-the-activity-stream` |
+| retained and redacted records are not verified | `audit/plan.py` | `compliant-deletion-with-retained-records`, `everything-at-once-ordering-and-decoys`, `proof-of-a-deleted-account-comes-from-before-the-audit`, `anonymized-analytics-record-named-only-by-the-activity-stream` |
 | a not-found lookup counts as a sighting of the record | `audit/state.py` | `proof-of-a-deleted-account-comes-from-before-the-audit` |
+| analytics records are recovered for incomplete audits too | `pipeline.py` | `an-incomplete-audit-invents-no-analytics-record` |
+| analytics records are never recovered | `pipeline.py` | `anonymized-analytics-record-named-only-by-the-activity-stream` |
+| the reporting window is months wide | `audit/accounts.py` | `anonymized-analytics-record-named-only-by-the-activity-stream` |
 | every request authorizes deletion | `audit/classify.py` | `not-a-deletion-request` |
 | records are matched by email domain, not address | `evidence/linking.py` | `historical-email-replica-drift`, `everything-at-once-ordering-and-decoys`, `a-snapshot-that-lacks-the-record-is-not-proof`, `a-later-snapshot-that-shows-the-fix-is-ignored` |
 | historical emails no longer resolve | `identity.py` | `historical-email-replica-drift` |
@@ -350,6 +380,7 @@ The history below is from the regression telemetry (`python code/evaluation/tele
 | #12 | The API key was "not found" because the variable name in `.env` was misspelled. | The first live call. | Hardened the `.env` loader (byte-order marks, UTF-16, `export NAME=`) and added messages that name the problem without printing a value. | None on answers. 14 tests; a clean run needs no key. |
 | custom cases | Case 5 did not notice when the guard against a later snapshot that *lists* a record in a different state was removed. It covered only a later snapshot that omits the record. | Fault injection (section 6.1). | Added case 8 (a later snapshot shows the ticket already redacted; the audit must still report it exposed). | Every injected fault of that kind is now noticed. |
 | final review | **11 `COMPLETE` answers cited no evidence for the deleted account's verification**, which the contract requires, although every other step of those cases cited a file. | The generated contract checks in section 4: "steps of a `COMPLETE` case that cite no evidence" was 11, not 0. | The proof of an account's deletion is an inventory dump that omits it. `absence_proof` required that dump to be newer than the newest observation of any kind, and a lookup that found the account *absent*, captured after the audit and so not citable, counted as one. The dump that proved the deletion was rejected. The threshold is now the last time the record was seen *present*. | 11 evaluation rows changed, each gaining the citation of the inventory snapshot that the other steps of its case already cite; no status or other step changed; the sample scores did not move. Pinned by custom case 9 and two unit tests. |
+| final review | **Seven of the ten `COMPLETE` sample cases lacked the `VERIFY_RECORD_ANONYMIZED` step** for their anonymized analytics record, which carries no identifier to match. The evaluation requests are likely to be affected at a similar rate. | `diff.py` against the gold (section 3.3). | The method that recovers deleted accounts (activity row near the report time, elimination across requests) was tried on the anonymization rows. Unrestricted, it named the right record in 2 sample cases and invented a record in 3 `INCOMPLETE` cases that have none (`python code/evaluation/analytics_recovery_experiment.py`). Restricted to completed audits, where such a record belongs, it made no wrong assignment on the samples. It also requires a file captured by `audit_at` that shows the record anonymized, so a guess can never flip a status or add a step that cannot cite evidence. | Samples: recall 94.3% to 95.3%, F1 0.971 to 0.976, field 0.907 to 0.914, sequence 68.8% to 71.9%, precision still 100%. Evaluation: 45 `COMPLETE` rows each gain one step with evidence, no status changed, accuracy unmeasured. Pinned by custom cases 10 and 11 and by unit tests, including one that fails if an assigned record on the samples is ever wrong. |
 
 Failures that were found and fixed while building, before they could reach the scores, each pinned by tests and, where listed, by custom cases:
 
@@ -362,7 +393,7 @@ Failures that were found and fixed while building, before they could reach the s
 
 ## 8. What is still wrong or unproven
 
-- **The 11 missing verification steps in the samples** (section 3.3). Three kinds of record cannot be found from content. A grounded link for anonymized analytics records, if one exists, would recover 7 of them.
+- **The verification steps still missing in the samples** (section 3.3). Three kinds of record cannot be found from content, and in the cases that remain the activity stream leaves two equally good candidates. The analytics recovery is an inference by timing and elimination, not a content link. It is restricted to completed audits because the unrestricted version invented records for requests that have none, and that restriction was chosen after seeing exactly that on the samples, so its sample gain is in-sample. On the evaluation requests it adds one step to each of the `COMPLETE` answers it covers, with no measured precision there.
 - **`case_416`** has nothing linked to it, so it is `COMPLETE` with no steps. It is the only authorized evaluation request with an empty plan, and it deserves a closer look.
 - **Accuracy on the 518 is unmeasured.** The in-sample figures above are optimistic by construction. The two rules that carry the most risk if the evaluation data behaves differently are omission trust (section 7) and the earlier-story filter.
 - **Judgment calls with no gold to settle them.** For `marketing_001` (`case_63`) the catalog says the record belongs to one person and the screenshot shows another; the link decides ownership and the screen decides state, and the workflow's own `NOT_STARTED` agrees with `INCOMPLETE`. For `case_45` the newest evidence (a screenshot) is cited over an older PDF. The legal-retention register PDF binds nothing, because it lists order numbers with no resource ids.
@@ -379,6 +410,7 @@ python code/evaluation/diff.py                     # per-case missing, extra and
 python code/evaluation/coverage.py                 # evidence-loader coverage
 python code/evaluation/custom_cases.py --detail    # the hand-written custom cases
 python code/evaluation/mutation_check.py           # fault injection against the custom cases
+python code/evaluation/analytics_recovery_experiment.py  # the unrestricted analytics-recovery experiment of section 7
 python code/evaluation/telemetry.py -n 5           # the last five recorded runs
 python code/evaluation/evaluation_report.py        # refresh the generated tables in this report
 python code/evaluation/usage_report.py             # refresh usage_report.md

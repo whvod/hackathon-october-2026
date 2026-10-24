@@ -31,7 +31,7 @@ NEW_EMAIL = "ines.marchetti@example.org"
 NEIGHBOUR_EMAIL = "i.marchetto@example.org"  # one letter away from OLD_EMAIL, and a different person
 NEIGHBOUR_RECORDS = frozenset({  # every record in the fixtures that belongs to the neighbour: no plan may mention one
     "account_9002", "search_9401", "export_9401", "support_9401", "analytics_9401",
-    "data_flow_9401", "backup_9401", "audit_record_9401", "search_9701", "support_9801",
+    "data_flow_9401", "backup_9401", "audit_record_9401", "search_9701", "support_9801", "audit_record_9951", "analytics_9951",
 })
 
 
@@ -119,6 +119,7 @@ class CustomCase:
     files: tuple  # (file_id, path, text, captured_at, origin)
     expected_status: str
     expected: tuple  # (operation, system_id, resource_id, evidence_id), in the order the contract requires
+    activity: tuple = ()  # rows of system_activity.csv, for the cases that need the activity stream
 
     def expected_steps(self) -> list[dict]:
         steps = []
@@ -357,6 +358,54 @@ CASES = (
             ("VERIFY_RECORD_PRESENT", "security_service", "audit_record_9900", "evidence_01"),
         ),
     ),
+    CustomCase(
+        key="anonymized-analytics-record-named-only-by-the-activity-stream",
+        title="An anonymized analytics record that no identifier ties to her",
+        purpose="Her account is gone and the audit is COMPLETE, but the policy also requires her analytics profile to be anonymized, and the audit must verify that. An anonymized record has no identifier left, so no content ties it to her; only the deletion worker's activity stream names it, in the hour before her workflow reported. A second anonymization row, months earlier and for someone else, lies outside her window and must not be used. The neighbour's own records sit in the same dump.",
+        request=request("custom_10", NEW_EMAIL, "2026-09-01T08:00:00Z", "COMPLETE", "2026-09-08T12:00:00Z", "2026-09-12T12:00:00Z",
+                        "Please delete my account and anonymize anything your analytics keep about me."),
+        files=(
+            ("evidence_01", "evidence/databases/customer_data_inventory_20260910.sql", inventory(
+                "2026-09-10T08:00:00Z",
+                "INSERT INTO security_audit_records VALUES ('audit_record_9950', 'user_9001', 'ACCOUNT_CLOSURE', '2031-09-05T00:00:00Z', '2026-09-09T07:22:00Z');",
+                "INSERT INTO security_audit_records VALUES ('audit_record_9951', 'user_9002', 'LOGIN', '2031-09-05T00:00:00Z', '2026-09-09T07:23:00Z');",
+                "INSERT INTO customer_analytics_profiles VALUES ('analytics_9950', NULL, NULL, NULL, NULL, 'returning_customer', '2026-09-09T07:30:00Z');",
+                "INSERT INTO customer_analytics_profiles VALUES ('analytics_9951', NULL, NULL, NULL, NULL, 'mobile_browser', '2026-09-09T07:31:00Z');"),
+             "2026-09-10T08:00:00Z", "inventory_export"),
+        ),
+        activity=(
+            ("activity_9950", "2026-09-08T11:10:00Z", "ANONYMIZE_RECORD", "deletion_worker", "analytics_platform", "analytics_9950", "SUCCESS", "Policy action completed for analytics_9950."),
+            ("activity_9951", "2026-06-02T11:10:00Z", "ANONYMIZE_RECORD", "deletion_worker", "analytics_platform", "analytics_9951", "SUCCESS", "Policy action completed for analytics_9951."),
+        ),
+        expected_status="COMPLETE",
+        expected=(
+            ("VERIFY_RECORD_PRESENT", "security_service", "audit_record_9950", "evidence_01"),
+            ("VERIFY_RECORD_ANONYMIZED", "analytics_platform", "analytics_9950", "evidence_01"),
+        ),
+    ),
+    CustomCase(
+        key="an-incomplete-audit-invents-no-analytics-record",
+        title="An incomplete audit does not borrow an analytics record from the activity stream",
+        purpose="A support ticket still carries her name and email, so the audit is INCOMPLETE. An anonymization row in her reporting window names an anonymized analytics record that belongs to somebody else. Attributing such rows by timing is only trusted for a completed audit, because elsewhere it invents records for people who have none. The plan covers the ticket and nothing else.",
+        request=request("custom_11", NEW_EMAIL, "2026-09-01T08:00:00Z", "NOT_STARTED", "2026-09-08T12:00:00Z", "2026-09-12T12:00:00Z",
+                        "Delete my account and anything that identifies me."),
+        files=(
+            ("evidence_01", "evidence/databases/customer_data_inventory_20260910.sql", inventory(
+                "2026-09-10T08:00:00Z",
+                f"INSERT INTO support_records VALUES ('support_9960', NULL, 'Ines Marchetti', '{NEW_EMAIL}', NULL, 'Where is my parcel?', '2026-09-09T07:00:00Z');",
+                "INSERT INTO customer_analytics_profiles VALUES ('analytics_9960', NULL, NULL, NULL, NULL, 'mobile_browser', '2026-09-09T07:31:00Z');"),
+             "2026-09-10T08:00:00Z", "inventory_export"),
+        ),
+        activity=(
+            ("activity_9960", "2026-09-08T11:30:00Z", "ANONYMIZE_RECORD", "deletion_worker", "analytics_platform", "analytics_9960", "FAILED", "Policy action completed for analytics_9960."),
+        ),
+        expected_status="INCOMPLETE",
+        expected=(
+            ("REPORT_EXPOSED_PII", "support_platform", "support_9960", "evidence_01"),
+            ("REDACT_RECORD", "support_platform", "support_9960", ""),
+            ("VERIFY_RECORD_REDACTED", "support_platform", "support_9960", ""),
+        ),
+    ),
 )
 
 
@@ -376,7 +425,7 @@ class Result:
 
 def run_case(case: CustomCase) -> Result:
     with tempfile.TemporaryDirectory(prefix="custom_case_") as tmp:
-        root = write_dataset(Path(tmp), list(case.files), identities=IDENTITIES, audit_rows=AUDIT_ROWS,
+        root = write_dataset(Path(tmp), list(case.files), identities=IDENTITIES, audit_rows=AUDIT_ROWS, activity_rows=[list(r) for r in case.activity],
                              rules_from=DATASET / "deletion_rules.csv", requests=[case.request])
         status, steps = Pipeline(root).solve(case.request)
     return Result(case, status, steps)
