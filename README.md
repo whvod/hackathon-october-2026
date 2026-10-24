@@ -10,6 +10,8 @@ For each request, the agent must first determine whether deletion was actually r
 
 Read [`problem_statement.md`](./problem_statement.md) for the complete challenge contract.
 
+Documentation for this solution (architecture, how it works, how to use it, testing, limitations) is in the [project wiki](https://github.com/whvod/hackathon-october-2026/wiki).
+
 ---
 
 ## Quick Start
@@ -59,11 +61,11 @@ Every test run runs `main.py` on both splits and appends one record to `code/eva
 
 ### Evidence loader
 
-`code/evidence/` turns the SQL, JSON, log, text and PDF evidence into one record type (`Observation`: file, system, resource, data category, normalized state, observation time, identifier tokens). PDFs are read through their text layer (`pypdf`, an optional dependency): a document names the records it concerns by resource id or by a catalog label such as a statement number, and the identifiers printed in it attach to those records. Screenshots are not read yet. `linking.py` attributes resources to a subject by exact identifier match and shared resource ids. `coverage.py` checks, for every sample gold step that cites evidence, that the cited resource is surfaced from the cited file in the state the step claims, and reports which resources and cases are reachable by content (`--detail` for every step, `--basis file` for the strict file-capture-time rule).
+`code/evidence/` turns the SQL, JSON, log, text, PDF and screenshot evidence into one record type (`Observation`: file, system, resource, data category, normalized state, observation time, identifier tokens). PDFs are read through their text layer (`pypdf`, an optional dependency): a document names the records it concerns by resource id or by a catalog label such as a statement number, and the identifiers printed in it attach to those records. Screenshots are loaded from a vision model's recorded transcription (see "Reading the screenshots" below). `linking.py` attributes resources to a subject by exact identifier match and shared resource ids. `coverage.py` checks, for every sample gold step that cites evidence, that the cited resource is surfaced from the cited file in the state the step claims, and reports which resources and cases are reachable by content (`--detail` for every step, `--basis file` for the strict file-capture-time rule).
 
 ### Audit pipeline
 
-`code/pipeline.py` runs every request through `code/audit/`. No step uses a language model.
+`code/pipeline.py` runs every request through `code/audit/`. No step of the pipeline calls a language model when it runs; the only model use is the one-time, recorded reading of the screenshots described below.
 
 1. `classify.py`: rules decide whether the text asks for deletion, or asks for one to be verified or finished. Explicit refusals ("do not close the account") are removed first. Nothing is authorized by default.
 2. Identity and linking find the person's records. A record last seen before `requested_at` belongs to an earlier story and is ignored.
@@ -71,7 +73,41 @@ Every test run runs `main.py` on both splits and appends one record to `code/eva
 4. `rules.py` and `plan.py` apply `deletion_rules.csv`: findings, remediation and verification, ordered by phase, then the operation table order, then system and resource. The audit is COMPLETE when no violation is found. A completed audit cites the evidence that proves each state; for absence it prefers an explicit not-found, then a file about the person, then a dump covering several copies, then the newest.
 5. `accounts.py`: an account that never appears next to an identifier is attributed by matching the workflow's report to the deletion worker's activity row (just before `reported_at`, agreeing result, elimination across every request in both files). It assigns only when exactly one account is left. This is an inference, not a content link.
 
-Known gaps: the 11 screenshots are not read (about ten evaluation cases depend on them); the legal register PDF names no record, so nothing is bound from it; anonymized analytics records cannot be tied to a person; some accounts stay ambiguous and are left out rather than guessed.
+Known gaps: the legal register PDF names no record, so nothing is bound from it; anonymized analytics records cannot be tied to a person; some accounts stay ambiguous and are left out rather than guessed; the marketing screenshot shows a different person than the data catalog links it to (see "Assumptions to review" below).
+
+### Reading the screenshots (vision model)
+
+The eleven screenshots are application consoles (a customer record, a backup list, a connector, an audit log, ...). A vision model reads each one **once** and the pipeline **replays** what it said, so `python code/main.py` needs no API key, costs nothing and gives the same answer every time. The recordings are committed in `code/vision/cache/` (about 45 KB, transcriptions only) and ship in `code.zip`, so a clean run needs neither a key nor the SDK. The model only transcribes what is visible into a fixed JSON schema; every decision about ownership, state and policy stays in deterministic code.
+
+Only needed to record new readings:
+
+1. Create a free API key at <https://aistudio.google.com/apikey> (Google AI Studio).
+2. Put it in an uncommitted `.env` file in the repository root: `GEMINI_API_KEY=your-key`. Never put it in code, chat or the log; `.env` is git-ignored.
+3. `pip install -r requirements-live.txt`
+
+```bash
+python code/vision/hello.py              # the smallest possible model call, to see request, answer and token counts
+python code/vision/extract.py --dry-run  # what would be sent; sends nothing
+python code/vision/extract.py            # read every screenshot that has no recording and record the answer
+python code/vision/review.py             # transcription, resulting observations and review notes, to check against the image
+```
+
+If no key is found, the message names the `.env` path it looked at and any variable that is a near miss of `GEMINI_API_KEY` (for example `GEMENI_API_KEY`); it never prints a value. The loader also accepts a file saved with a byte-order mark or as UTF-16 (what Notepad and PowerShell's `>` produce) and `export GEMINI_API_KEY=...` lines. A `503 ... high demand` reply is Google being temporarily overloaded, not a problem with your setup: run the command again (`extract.py` retries such replies by itself).
+
+| File | Role |
+|---|---|
+| `vision/schema.py` | the JSON Schema the model must follow, and the validator that rejects anything else |
+| `vision/prompt.py` | the instructions; bump `PROMPT_VERSION` when they change |
+| `vision/client.py` | the only provider-specific code: temperature 0, seed 0, low thinking (the lowest `gemini-3.8-flash` supports), high image resolution, `store=False`, errors sorted into temporary and permanent, key scrubbed from messages |
+| `vision/cache.py` | the recordings in `vision/cache/`, keyed by the image's SHA-256, the prompt version and the schema version; each keeps the raw answer and its token usage |
+| `vision/extract.py` | one repair retry when an answer fails validation; temporary failures retried with backoff that honours `Retry-After` |
+| `evidence/screensrc.py` | transcription to observations: only records the activity stream's LINK rows anchor are observed (decoy rows are ignored), a record takes identifiers only from the parts of the screen that name it, and state follows what the screen shows |
+
+Assumptions to review: an archive that lists the person's data with no restore-block marker is treated as restorable. A screenshot that shows different contact details than its LINK row claims is flagged by `review.py` rather than discarded: the catalog link decides who owns the record and the screen decides what state it is in. This happens once (`marketing_001`, `case_63`: the console shows another person, the catalog says Kwame Mensah, and the workflow itself reports `NOT_STARTED`, so the case is INCOMPLETE either way). When two files show the same retained audit record (`audit_record_003`, `case_45`: a PDF at 06:30 and a screenshot at 07:00), the newest is cited.
+
+The recorded run (11 screenshots, `gemini-3.8-flash`, every answer valid on the first try): 15,140 input and 7,216 output tokens, about $0.04 at list price. On the free tier, several requests got 503 "high demand" replies, and two got a 429 that claimed a 20-requests-per-day limit and a wait of over nine hours; the 60-second backoff retry succeeded every time, so treat Google's retry hint with caution and rely on the backoff.
+
+Privacy and cost: only the screenshots are sent (all data is fictional) and `store=False` asks the provider to keep nothing. Google's free tier may use content to improve its products; the paid tier does not. Google documents 1,120 input tokens for an image at the `high` setting; with the instructions, the schema and the transcription that comes back, expect a few thousand tokens per screenshot, so all eleven cost a few cents at list price. `evaluation/usage_report.md` reports the recorded usage.
 
 
 ## Dataset
