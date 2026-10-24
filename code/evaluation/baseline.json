@@ -1,0 +1,8 @@
+{
+  "status_accuracy": 0.99,
+  "step_precision": 1.0,
+  "step_recall": 0.94,
+  "step_f1": 0.97,
+  "field_accuracy": 0.9,
+  "sequence_accuracy": 0.68
+}

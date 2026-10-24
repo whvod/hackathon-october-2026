@@ -31,6 +31,12 @@ Your solution must:
 - Generate one prediction row for every request in `dataset/deletion_requests.csv`
 - Write the final predictions to `output.csv` in the repository root
 
+Install the one dependency (PDF text extraction). The solution still runs without it, but the four PDFs are then left unread:
+
+```bash
+pip install -r requirements.txt
+```
+
 Run the starter Python entry point with:
 
 ```bash
@@ -38,6 +44,34 @@ python3 code/main.py
 ```
 
 The blank template at `dataset/output.csv` is provided as a reference. Your final generated file for submission must be the root-level `output.csv`.
+
+### Regression tests and run-over-run telemetry
+
+```bash
+python -m unittest discover -s code/tests -v   # tests, score floors, and telemetry dashboard
+python code/evaluation/main.py                 # score the sample split against dataset/sample_output.csv
+python code/evaluation/coverage.py             # which gold steps and cases the evidence loader can reach by content
+python code/evaluation/diff.py                 # per-case missing, extra and mis-cited steps against the sample gold
+python code/evaluation/telemetry.py -n 5       # re-print the last 5 recorded runs without re-running anything
+```
+
+Every test run runs `main.py` on both splits and appends one record to `code/evaluation/history.jsonl` (git-ignored). The dashboard printed at the end shows the last runs side by side: sample-split metrics, evidence-loader coverage, unlabeled eval-split drift (status counts, total steps, rows changed since the previous run), and which sample cases newly broke or got fixed. Label a run with `REGRESSION_NOTE="what changed"`. Raise the minimum scores in `code/evaluation/baseline.json` (answer quality) and `code/evaluation/coverage_baseline.json` (loader coverage) as the solution improves; dropping below them fails the tests.
+
+### Evidence loader
+
+`code/evidence/` turns the SQL, JSON, log, text and PDF evidence into one record type (`Observation`: file, system, resource, data category, normalized state, observation time, identifier tokens). PDFs are read through their text layer (`pypdf`, an optional dependency): a document names the records it concerns by resource id or by a catalog label such as a statement number, and the identifiers printed in it attach to those records. Screenshots are not read yet. `linking.py` attributes resources to a subject by exact identifier match and shared resource ids. `coverage.py` checks, for every sample gold step that cites evidence, that the cited resource is surfaced from the cited file in the state the step claims, and reports which resources and cases are reachable by content (`--detail` for every step, `--basis file` for the strict file-capture-time rule).
+
+### Audit pipeline
+
+`code/pipeline.py` runs every request through `code/audit/`. No step uses a language model.
+
+1. `classify.py`: rules decide whether the text asks for deletion, or asks for one to be verified or finished. Explicit refusals ("do not close the account") are removed first. Nothing is authorized by default.
+2. Identity and linking find the person's records. A record last seen before `requested_at` belongs to an earlier story and is ignored.
+3. `state.py`: the newest event of each copy of a record (primary, read, failover, reporting and regional replicas); a record survives while any copy does. A snapshot that merely lacks a record counts as a deletion only when the file also lists the person's other records, or the same series of dumps listed it earlier.
+4. `rules.py` and `plan.py` apply `deletion_rules.csv`: findings, remediation and verification, ordered by phase, then the operation table order, then system and resource. The audit is COMPLETE when no violation is found. A completed audit cites the evidence that proves each state; for absence it prefers an explicit not-found, then a file about the person, then a dump covering several copies, then the newest.
+5. `accounts.py`: an account that never appears next to an identifier is attributed by matching the workflow's report to the deletion worker's activity row (just before `reported_at`, agreeing result, elimination across every request in both files). It assigns only when exactly one account is left. This is an inference, not a content link.
+
+Known gaps: the 11 screenshots are not read (about ten evaluation cases depend on them); the legal register PDF names no record, so nothing is bound from it; anonymized analytics records cannot be tied to a person; some accounts stay ambiguous and are left out rather than guessed.
 
 
 ## Dataset
