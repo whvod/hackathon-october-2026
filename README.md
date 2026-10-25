@@ -62,7 +62,7 @@ Every test run runs `main.py` on both splits and appends one record to `code/eva
 
 `code/pipeline.py` runs every request through `code/audit/`. No step of the pipeline calls a language model when it runs; the only model use is the one-time, recorded reading of the screenshots described below.
 
-1. `classify.py`: rules decide whether the text asks for deletion, or asks for one to be verified or finished. Explicit refusals ("do not close the account") are removed first. Nothing is authorized by default.
+1. `classify.py`: rules decide whether the text asks for deletion, or asks for one to be verified or finished. Explicit refusals ("do not close the account", "ne supprimez pas", "삭제하지 마세요") are removed first, in every language it reads. Nothing is authorized by default, so a request in a language it does not read (Hindi, say) is not a deletion request; none in the dataset is.
 2. Identity and linking find the person's records. A record last seen before `requested_at` belongs to an earlier story and is ignored.
 3. `state.py`: the newest event of each copy of a record (primary, read, failover, reporting and regional replicas); a record survives while any copy does. A snapshot that merely lacks a record counts as a deletion only when the file also lists the person's other records, or the same series of dumps listed it earlier.
 4. `rules.py` and `plan.py` apply `deletion_rules.csv`: findings, remediation and verification, ordered by phase, then the operation table order, then system and resource. The audit is COMPLETE when no violation is found. A completed audit cites the evidence that proves each state; for absence it prefers an explicit not-found, then a file about the person, then a dump covering several copies, then the newest.

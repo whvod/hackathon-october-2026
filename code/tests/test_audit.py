@@ -57,6 +57,38 @@ DELETION = [
 ]
 
 
+# Refusals in every language the classifier reads, and with the typographic apostrophe phones type. Each one contains
+# a deletion word, so a classifier that only spots keywords would authorize a deletion the person refused.
+REFUSALS = [
+    "I still use it, so please don\u2019t delete anything.",
+    "Please don\u2019t close my account.",
+    "Ne supprimez pas mon compte.",
+    "Je ne veux pas que vous supprimiez mon compte.",
+    "Merci de corriger mon nom sans supprimer mes donn\u00e9es.",
+    "No eliminen mi cuenta, solo actualicen el tel\u00e9fono.",
+    "N\u00e3o excluam a minha conta.",
+    "Bitte l\u00f6schen Sie mein Konto nicht.",
+    "Ich m\u00f6chte keine L\u00f6schung.",
+    "\u041d\u0435 \u0443\u0434\u0430\u043b\u044f\u0439\u0442\u0435 \u043c\u043e\u0439 \u0430\u043a\u043a\u0430\u0443\u043d\u0442.",
+    "\uacc4\uc815\uc744 \uc0ad\uc81c\ud558\uc9c0 \ub9c8\uc138\uc694.",
+    "\u30a2\u30ab\u30a6\u30f3\u30c8\u3092\u524a\u9664\u3057\u306a\u3044\u3067\u304f\u3060\u3055\u3044\u3002",
+    "\u8bf7\u4e0d\u8981\u5220\u9664\u6211\u7684\u8d26\u6237\u3002",
+]
+
+# Deletion requests near those refusals: a negation elsewhere in the sentence, a polite question, the curly apostrophe.
+NEAR_REFUSALS = [
+    "I\u2019d like my account deleted.",
+    "Je ne souhaite plus utiliser ce compte, veuillez le supprimer.",
+    "Bitte l\u00f6schen Sie mein Konto, ich brauche es nicht mehr.",
+    "N\u00e3o uso mais esta conta e solicito a exclus\u00e3o dos dados.",
+    "\u30a2\u30ab\u30a6\u30f3\u30c8\u3092\u524a\u9664\u3057\u3066\u3044\u305f\u3060\u3051\u307e\u305b\u3093\u304b\u3002",
+    "\uacc4\uc815 \uc0ad\uc81c\ub97c \uc694\uccad\ud569\ub2c8\ub2e4.",
+    # A negation in an earlier clause is not a refusal of the deletion asked for after the comma.
+    "Ich nutze das Konto nicht mehr, bitte l\u00f6schen Sie es.",
+    "Je ne peux plus acc\u00e9der au compte, veuillez le supprimer.",
+]
+
+
 class ClassifierTests(unittest.TestCase):
     def test_requests_that_decline_or_do_not_ask_for_deletion(self):
         for text in NOT_DELETION:
@@ -73,6 +105,20 @@ class ClassifierTests(unittest.TestCase):
     def test_nothing_is_authorized_by_default(self):
         for text in ("", "Hello", "Please do not delete my account.", "Remove me from the newsletter."):
             self.assertFalse(classify(text).authorizes_deletion, text)
+
+    def test_refusals_in_every_language_read_and_with_curly_apostrophes(self):
+        for text in REFUSALS:
+            self.assertFalse(classify(text).authorizes_deletion, text)
+        for text in NEAR_REFUSALS:
+            self.assertTrue(classify(text).authorizes_deletion, text)
+
+    def test_a_language_the_classifier_does_not_read_authorizes_nothing(self):
+        # Hindi: "Please delete my account." Not understood, so not authorized; no dataset request is in Hindi.
+        text = "\u0915\u0943\u092a\u092f\u093e \u092e\u0947\u0930\u093e \u0916\u093e\u0924\u093e \u0939\u091f\u093e \u0926\u0947\u0902\u0964"
+        self.assertEqual(classify(text).reason, "does not ask for deletion")
+        for name in ("deletion_requests.csv", "sample_deletion_requests.csv"):
+            for row in read_rows(DATASET / name):
+                self.assertNotRegex(row["request_text"], "[\u0900-\u0dff]", row["case_id"])
 
 
 class RulesTests(unittest.TestCase):
