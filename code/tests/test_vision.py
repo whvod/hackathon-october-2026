@@ -32,7 +32,15 @@ from vision.prompt import PROMPT_VERSION  # noqa: E402
 from vision.schema import READING_SCHEMA, SCHEMA_VERSION, Reading, ReadingError, parse_reading  # noqa: E402
 from vision.usage import PRICES, Usage, estimate_cost, summarize  # noqa: E402
 
-SDK_AVAILABLE = importlib.util.find_spec("google.genai") is not None
+def sdk_available() -> bool:
+    """Whether google-genai is installed. find_spec raises, instead of returning None, when the parent package is missing."""
+    try:
+        return importlib.util.find_spec("google.genai") is not None
+    except ModuleNotFoundError:
+        return False
+
+
+SDK_AVAILABLE = sdk_available()
 
 
 def reading_dict(**fields) -> dict:

@@ -1,6 +1,7 @@
 """Evidence loader tests: real-data health, gold coverage, parser behaviour, linking and negative controls."""
 import json
 import logging
+import re
 import shutil
 import sys
 import tempfile
@@ -12,10 +13,10 @@ CODE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CODE))
 sys.path.insert(0, str(CODE / "tests"))
 
-from contract import DATASET  # noqa: E402
+from contract import DATASET, read_rows  # noqa: E402
 from evaluation import coverage  # noqa: E402
 from evidence import EvidenceStore  # noqa: E402
-from evidence.audit import unsurfaced_mentions  # noqa: E402
+from evidence.audit import dropped_identifiers, unsurfaced_mentions  # noqa: E402
 from evidence.docsrc import PDF_AVAILABLE, parse_document  # noqa: E402
 from evidence.linking import link_subject  # noqa: E402
 from evidence.logsrc import parse_line  # noqa: E402
@@ -24,11 +25,24 @@ from identity import Subject  # noqa: E402
 from support import minimal_pdf, write_dataset  # noqa: E402
 
 COVERAGE_BASELINE = CODE / "evaluation" / "coverage_baseline.json"
+TRACE_RE = re.compile(r"\btr-\d+\b")
 
 
 @lru_cache(maxsize=1)
 def real_store() -> EvidenceStore:
     return EvidenceStore(DATASET)
+
+
+def known_identifiers() -> set[tuple[str, str]]:
+    """Every email, email hash and user reference of every person in the dataset, current or historical."""
+    known = set()
+    for row in read_rows(DATASET / "user_identities.csv"):
+        known |= {("email", row["email"].lower()), ("hash", row["email_hash"].lower()), ("user", row["user_id"])}
+    for row in read_rows(DATASET / "user_audit_log.csv"):
+        kind = {"email": "email", "email_hash": "hash"}.get(row["field_name"])
+        if kind:
+            known |= {(kind, row["old_value"].lower()), (kind, row["new_value"].lower())}
+    return known
 
 
 class RealDataHealthTests(unittest.TestCase):
@@ -54,6 +68,19 @@ class RealDataHealthTests(unittest.TestCase):
 
     def test_every_resource_mention_becomes_an_observation(self):
         self.assertEqual(unsurfaced_mentions(real_store()), {})
+
+    def test_every_log_event_keeps_the_trace_id_it_carries(self):
+        # The trace id is what joins a lookup's identifier, on its started line, to the resource on its completed line.
+        for file in real_store().files.values():
+            if file.suffix != ".log":
+                continue
+            for number, line in enumerate(file.text().splitlines(), 1):
+                if TRACE_RE.search(line):
+                    event = parse_line(line)
+                    self.assertTrue(event and event.get("trace_id"), f"{file.file_id} line {number} has a trace id the parser does not read")
+
+    def test_no_loader_drops_the_identifier_of_a_known_person(self):
+        self.assertEqual(dropped_identifiers(real_store(), known_identifiers()), {})
 
     def test_observation_invariants(self):
         for o in real_store().observations:
@@ -182,6 +209,9 @@ LOG_LINES = """2026-09-01T10:00:00Z level=INFO service=search_service trace_id=t
 2026-09-01T11:00:00Z level=DEBUG service=search_service trace_id=tr-2 event=index_query_started match_key="who@x.com"
 2026-09-01T11:00:01Z level=INFO service=search_service trace_id=tr-2 resource_id=search_9 event=index_query_completed result=hit shard=2
 2026-09-01T12:00:00Z level=INFO service=export_service trace_id=tr-3 event=export_note object_key="exports/export_77/customer_data.zip"
+2026-09-01T13:00:00Z <15>1 node-9 search_service tr-4 - - level=DEBUG instance="search-3" pod="search-c09d" region="eu-west-1" event="index_query_started" match_key="UPPER@X.COM" attempt="1"
+2026-09-01T13:00:08Z <14>1 node-6 search_service tr-4 - [meta@1 zone="a"] level=INFO instance="search-3" resource_id="search_10" event="index_query_completed" index="customer_directory_v3" result="hit" shard="0" took_ms="31"
+2026-09-01T13:00:09Z <15>1 node-1 log_router 4242 - - level=DEBUG event="export_started" sources="platform_services"
 """
 
 HANDOVER_TXT = """CUSTOMER PLATFORM - SHIFT HANDOVER
@@ -356,6 +386,22 @@ class SyntheticTests(unittest.TestCase):
         self.assertIn(("email", "who@x.com"), found.tokens)
         self.assertEqual(found.state, "PRESENT")
 
+    def test_a_syslog_header_carries_the_service_and_the_trace_id(self):
+        started, completed, other = (parse_line(line) for line in LOG_LINES.splitlines()[8:11])
+        self.assertEqual((started["event"], started["service"], started["trace_id"], started["match_key"]), ("index_query_started", "search_service", "tr-4", "UPPER@X.COM"))
+        # a bracketed structured-data field in the header does not hide the message behind it
+        self.assertEqual((completed["event"], completed["resource_id"], completed["trace_id"]), ("index_query_completed", "search_10", "tr-4"))
+        self.assertEqual((other["event"], other["service"]), ("export_started", "log_router"))
+        self.assertNotIn("trace_id", other)  # a process id that is not a trace id
+
+    def test_a_syslog_lookup_key_is_attached_to_the_resource_found_in_the_same_trace(self):
+        (found,) = self.obs("evidence_04", "search_10")
+        self.assertIn(("email", "upper@x.com"), found.tokens)  # the identifier is upper-case on the started line
+        self.assertEqual(found.state, "PRESENT")
+
+    def test_a_syslog_line_with_a_broken_header_is_reported_not_dropped(self):
+        self.assertIsNone(parse_line('2026-09-01T10:00:00Z <15>1 only-two-fields event="x"'))
+
     def test_log_without_a_parsable_event_is_reported_not_dropped(self):
         path = self.root / "evidence" / "bad.log"
         path.write_text("not a log line\n", encoding="utf-8")
@@ -452,6 +498,47 @@ class SyntheticTests(unittest.TestCase):
         self.assertEqual(seen, {"PRESENT"})
         self.assertTrue(seen & coverage.EXPECTED_STATES["REPORT_REMAINING_RECORD"])
         self.assertFalse(seen & coverage.EXPECTED_STATES["VERIFY_RECORD_ABSENT"])
+
+
+class IdentifierAuditTests(unittest.TestCase):
+    """dropped_identifiers: a known person's identifier that a loader let fall on the floor."""
+
+    ODD_LOG = "2026-09-01T10:00:00Z this shape is no dialect of ours, but it names a@x.com and b@x.com and user_7\n"
+
+    def store_for(self, text, name="odd.log"):
+        root = Path(tempfile.mkdtemp(prefix="identifier_audit_"))
+        self.addCleanup(shutil.rmtree, root, True)
+        write_dataset(root, [("evidence_01", f"evidence/{name}", text, "2026-09-01T10:00:00Z")])
+        return EvidenceStore(root)
+
+    def test_an_identifier_in_a_line_no_loader_understands_is_reported(self):
+        store = self.store_for(self.ODD_LOG)
+        known = {("email", "a@x.com"), ("user", "user_7")}
+        self.assertEqual(dropped_identifiers(store, known), {"evidence_01": known})
+
+    def test_only_the_identifiers_of_known_people_count(self):
+        store = self.store_for(self.ODD_LOG)
+        self.assertEqual(dropped_identifiers(store, {("email", "a@x.com")}), {"evidence_01": {("email", "a@x.com")}})
+        self.assertEqual(dropped_identifiers(store, {("email", "someone-else@x.com")}), {})
+
+    def test_an_identifier_an_observation_carries_is_not_reported(self):
+        line = '2026-09-01T10:00:00Z level=INFO service=search_service trace_id=tr-1 resource_id=search_5 event=index_query_completed result=hit total_hits=1 email=A@X.COM\n'
+        self.assertEqual(dropped_identifiers(self.store_for(line), {("email", "a@x.com")}), {})
+
+    def test_the_identifier_on_a_started_line_counts_once_the_trace_joins_it_to_a_resource(self):
+        syslog = (
+            '2026-09-01T10:00:00Z <15>1 node-9 search_service tr-4 - - level=DEBUG event="index_query_started" match_key="A@X.COM"\n'
+            '2026-09-01T10:00:08Z <14>1 node-6 search_service tr-4 - - level=INFO resource_id="search_10" event="index_query_completed" result="hit"\n'
+        )
+        self.assertEqual(dropped_identifiers(self.store_for(syslog), {("email", "a@x.com")}), {})
+
+    def test_a_lookup_key_with_no_resource_in_its_trace_is_reported(self):
+        started_only = '2026-09-01T10:00:00Z <15>1 node-9 search_service tr-4 - - level=DEBUG event="index_query_started" match_key="A@X.COM"\n'
+        self.assertEqual(dropped_identifiers(self.store_for(started_only), {("email", "a@x.com")}), {"evidence_01": {("email", "a@x.com")}})
+
+    def test_images_and_pdfs_are_not_text_and_are_left_out(self):
+        store = self.store_for(b"\x89PNG\r\n\x1a\n", name="screen.png")
+        self.assertEqual(dropped_identifiers(store, {("email", "a@x.com")}), {})
 
 
 if __name__ == "__main__":

@@ -45,6 +45,7 @@ FAULTS = (
     Fault("a COMPLETE plan cites no evidence", "audit/plan.py", 'prove = plan.status == "COMPLETE"', "prove = False"),
     Fault("retained and redacted records are not verified", "audit/plan.py", 'if view.category == ACCOUNT_CATEGORY or (item.kind == "compliant" and t.name != "DELETE"):', "if view.category == ACCOUNT_CATEGORY:"),
     Fault("a not-found lookup counts as a sighting of the record", "audit/state.py", "e.at >= view.last_present]", "e.at >= view.last_seen]"),
+    Fault("the syslog header is not read", "evidence/logsrc.py", '    elif rest.startswith("<"):', "    elif False:"),
     Fault("analytics records are recovered for incomplete audits too", "pipeline.py", "return {case_id: record for case_id, record in assigned.items() if completes[case_id]}", "return assigned"),
     Fault("analytics records are never recovered", "pipeline.py", "return {case_id: record for case_id, record in assigned.items() if completes[case_id]}", "return {}"),
     Fault("the reporting window is months wide", "audit/accounts.py", "BEFORE_REPORT = timedelta(minutes=90)", "BEFORE_REPORT = timedelta(days=200)"),

@@ -96,24 +96,24 @@ The misses fall into three groups. In each, the evidence does not identify the r
 |---|---|---|---|---|---|---|
 | 32 public samples, gold answers | 32 | 10 (31.2%) | 22 (68.8%) | 0 (0.0%) | 68.8% | 193 |
 | 32 public samples, our predictions | 32 | 10 (31.2%) | 22 (68.8%) | 0 (0.0%) | 68.8% | 184 |
-| **518 evaluation requests, our predictions** | 518 | 154 (29.7%) | 354 (68.3%) | 10 (1.9%) | 69.7% | 3,026 |
+| **518 evaluation requests, our predictions** | 518 | 153 (29.5%) | 355 (68.5%) | 10 (1.9%) | 69.9% | 3,071 |
 
 | Workflow's reported status | Samples (gold): answered `INCOMPLETE` | Evaluation (predicted): answered `INCOMPLETE` |
 |---|---|---|
-| `COMPLETE` | 11 of 17 (64.7%) | 162 of 254 (63.8%) |
+| `COMPLETE` | 11 of 17 (64.7%) | 163 of 254 (64.2%) |
 | `PARTIALLY_COMPLETE` | 4 of 5 (80.0%) | 116 of 152 (76.3%) |
 | `NOT_STARTED` | 7 of 10 (70.0%) | 76 of 102 (74.5%) |
 
 | Check on the 518 predicted rows | Violations | Out of |
 |---|---|---|
 | `contract.validate_output`: one row per request id in order, status vocabulary, step fields and numbering, legal operation/phase/state, phase order, no evidence on remediation, empty steps for `NOT_APPLICABLE` | 0 | 518 rows |
-| Cited evidence ids that are not in `evidence_files.csv` | 0 | 1,130 cited steps |
-| Cited evidence captured after the case's `audit_at` | 0 | 1,130 cited steps |
-| Findings that cite no evidence | 0 | 712 findings |
-| Remediation or verification steps of an `INCOMPLETE` case that cite evidence | 0 | 1,896 steps |
+| Cited evidence ids that are not in `evidence_files.csv` | 0 | 1,139 cited steps |
+| Cited evidence captured after the case's `audit_at` | 0 | 1,139 cited steps |
+| Findings that cite no evidence | 0 | 721 findings |
+| Remediation or verification steps of an `INCOMPLETE` case that cite evidence | 0 | 1,932 steps |
 | Steps of a `COMPLETE` case that cite no evidence | 0 | 418 steps |
-| Cited steps whose file does not contain the resource, either as a record or as an omission from a complete listing | 0 | 1,130 cited steps |
-| Cited steps whose file shows a different state from the one the step claims | 0 | 1,130 cited steps |
+| Cited steps whose file does not contain the resource, either as a record or as an omission from a complete listing | 0 | 1,139 cited steps |
+| Cited steps whose file shows a different state from the one the step claims | 0 | 1,139 cited steps |
 <!-- /generated:eval-split -->
 
 How to read the tables:
@@ -167,6 +167,7 @@ The expected steps were written out by hand from the problem statement's contrac
 | 9 | A log that found the account gone was captured after the audit, so an earlier dump must be cited | `COMPLETE` | 2 | pass |
 | 10 | An anonymized analytics record that no identifier ties to her | `COMPLETE` | 2 | pass |
 | 11 | An incomplete audit does not borrow an analytics record from the activity stream | `INCOMPLETE` | 3 | pass |
+| 12 | A syslog line keeps the identifier on a different line from the resource | `INCOMPLETE` | 4 | pass |
 
 #### Case 1: Historical email, and a replica that still holds the account
 
@@ -334,6 +335,21 @@ _No steps: nothing is authorized._
 | 1 | FINDING | `REPORT_EXPOSED_PII` | `support_platform` | `support_9960` | `evidence_01` |
 | 2 | REMEDIATION | `REDACT_RECORD` | `support_platform` | `support_9960` | (empty) |
 | 3 | VERIFICATION | `VERIFY_RECORD_REDACTED` | `support_platform` | `support_9960` | (empty) |
+
+#### Case 12: A syslog line keeps the identifier on a different line from the resource
+
+**Why this case exists.** Her profile lookup and her search query are logged in the syslog dialect, which carries the trace id in the header, not as a key=value pair. The identifier, in capitals, is only on the started line and the resource only on the completed line, and a neighbour's query is interleaved between them, so only the trace id joins the two. A parser that does not read the header finds nothing for her and calls the audit COMPLETE with no steps. The neighbour's search entry must still not appear.
+
+- **Request** `custom_12`, reported `COMPLETE`, audited at 2026-09-12T12:00:00Z: "Please delete my account and every search entry about me."
+- **Evidence:** `evidence_01` = `syslog_archive_us_east_20260909.log` (captured 2026-09-09T09:00:00Z)
+- **Expected answer, written by hand from the contract:** `INCOMPLETE`, 4 steps. **The solution's answer is identical**
+
+| # | Phase | Operation | System | Resource | Evidence |
+|---|---|---|---|---|---|
+| 1 | FINDING | `REPORT_REMAINING_RECORD` | `search_service` | `search_9970` | `evidence_01` |
+| 2 | REMEDIATION | `DELETE_RECORD` | `search_service` | `search_9970` | (empty) |
+| 3 | VERIFICATION | `VERIFY_RECORD_ABSENT` | `account_service` | `account_9970` | (empty) |
+| 4 | VERIFICATION | `VERIFY_RECORD_ABSENT` | `search_service` | `search_9970` | (empty) |
 <!-- /generated:custom-cases -->
 
 ### 6.1 Do the cases have teeth? Fault injection
@@ -343,7 +359,7 @@ A passing case proves little unless it would fail when the code is wrong. `code/
 *Generated.*
 
 <!-- generated:fault-injection -->
-**17 of 17** injected faults are noticed by at least one custom case.
+**18 of 18** injected faults are noticed by at least one custom case.
 
 | Fault injected into one line of the code | File | Custom cases that fail |
 |---|---|---|
@@ -354,15 +370,16 @@ A passing case proves little unless it would fail when the code is wrong. `code/
 | a record from before the request is kept | `pipeline.py` | `earlier-story-is-ignored` |
 | only the authoritative copy is judged | `audit/plan.py` | `historical-email-replica-drift` |
 | the operation order is ignored | `audit/plan.py` | `compliant-deletion-with-retained-records`, `everything-at-once-ordering-and-decoys`, `anonymized-analytics-record-named-only-by-the-activity-stream` |
-| an INCOMPLETE plan cites evidence for its checks | `audit/plan.py` | `everything-at-once-ordering-and-decoys` |
+| an INCOMPLETE plan cites evidence for its checks | `audit/plan.py` | `everything-at-once-ordering-and-decoys`, `syslog-lookup-key-reaches-the-resource` |
 | a COMPLETE plan cites no evidence | `audit/plan.py` | `compliant-deletion-with-retained-records`, `proof-of-a-deleted-account-comes-from-before-the-audit`, `anonymized-analytics-record-named-only-by-the-activity-stream` |
 | retained and redacted records are not verified | `audit/plan.py` | `compliant-deletion-with-retained-records`, `everything-at-once-ordering-and-decoys`, `proof-of-a-deleted-account-comes-from-before-the-audit`, `anonymized-analytics-record-named-only-by-the-activity-stream` |
 | a not-found lookup counts as a sighting of the record | `audit/state.py` | `proof-of-a-deleted-account-comes-from-before-the-audit` |
+| the syslog header is not read | `evidence/logsrc.py` | `syslog-lookup-key-reaches-the-resource` |
 | analytics records are recovered for incomplete audits too | `pipeline.py` | `an-incomplete-audit-invents-no-analytics-record` |
 | analytics records are never recovered | `pipeline.py` | `anonymized-analytics-record-named-only-by-the-activity-stream` |
 | the reporting window is months wide | `audit/accounts.py` | `anonymized-analytics-record-named-only-by-the-activity-stream` |
 | every request authorizes deletion | `audit/classify.py` | `not-a-deletion-request` |
-| records are matched by email domain, not address | `evidence/linking.py` | `historical-email-replica-drift`, `everything-at-once-ordering-and-decoys`, `a-snapshot-that-lacks-the-record-is-not-proof`, `a-later-snapshot-that-shows-the-fix-is-ignored` |
+| records are matched by email domain, not address | `evidence/linking.py` | `historical-email-replica-drift`, `everything-at-once-ordering-and-decoys`, `a-snapshot-that-lacks-the-record-is-not-proof`, `a-later-snapshot-that-shows-the-fix-is-ignored`, `syslog-lookup-key-reaches-the-resource` |
 | historical emails no longer resolve | `identity.py` | `historical-email-replica-drift` |
 <!-- /generated:fault-injection -->
 
@@ -381,6 +398,7 @@ The history below is from the regression telemetry (`python code/evaluation/tele
 | custom cases | Case 5 did not notice when the guard against a later snapshot that *lists* a record in a different state was removed. It covered only a later snapshot that omits the record. | Fault injection (section 6.1). | Added case 8 (a later snapshot shows the ticket already redacted; the audit must still report it exposed). | Every injected fault of that kind is now noticed. |
 | final review | **11 `COMPLETE` answers cited no evidence for the deleted account's verification**, which the contract requires, although every other step of those cases cited a file. | The generated contract checks in section 4: "steps of a `COMPLETE` case that cite no evidence" was 11, not 0. | The proof of an account's deletion is an inventory dump that omits it. `absence_proof` required that dump to be newer than the newest observation of any kind, and a lookup that found the account *absent*, captured after the audit and so not citable, counted as one. The dump that proved the deletion was rejected. The threshold is now the last time the record was seen *present*. | 11 evaluation rows changed, each gaining the citation of the inventory snapshot that the other steps of its case already cite; no status or other step changed; the sample scores did not move. Pinned by custom case 9 and two unit tests. |
 | final review | **Seven of the ten `COMPLETE` sample cases lacked the `VERIFY_RECORD_ANONYMIZED` step** for their anonymized analytics record, which carries no identifier to match. The evaluation requests are likely to be affected at a similar rate. | `diff.py` against the gold (section 3.3). | The method that recovers deleted accounts (activity row near the report time, elimination across requests) was tried on the anonymization rows. Unrestricted, it named the right record in 2 sample cases and invented a record in 3 `INCOMPLETE` cases that have none (`python code/evaluation/analytics_recovery_experiment.py`). Restricted to completed audits, where such a record belongs, it made no wrong assignment on the samples. It also requires a file captured by `audit_at` that shows the record anonymized, so a guess can never flip a status or add a step that cannot cite evidence. | Samples: recall 94.3% to 95.3%, F1 0.971 to 0.976, field 0.907 to 0.914, sequence 68.8% to 71.9%, precision still 100%. Evaluation: 45 `COMPLETE` rows each gain one step with evidence, no status changed, accuracy unmeasured. Pinned by custom cases 10 and 11 and by unit tests, including one that fails if an assigned record on the samples is ever wrong. |
+| final review | **Two of the 26 log files, both in syslog format, lost every trace id** (223 events), so an identifier on a lookup's started line never reached the resource on its completed line. 24 identifiers of known people were dropped. No gold step cites either file, so no score could show it. Ten evaluation requests are audited around the capture of one of them (`case_413` to `case_422`), and `case_416` came out `COMPLETE` with an empty plan. | A check that needs no gold, written while looking into `case_416`: every identifier of a known person that appears in a text evidence file must be carried by some observation from that file (`evidence.audit.dropped_identifiers`). 77 of 79 text files passed; these 2 did not. | The parser reads the syslog header, where the app name is the service and the process id is the trace id: a sixth log dialect. | Samples: unchanged. Evaluation: 17 rows changed and only 1 status, `case_416`, `COMPLETE` to `INCOMPLETE` (an enabled connector and a search entry were in its log all along); the other 16 only gain steps, none lose one. No authorized request has an empty plan now. Pinned by custom case 12 (the identifier in capitals on one line, the resource on another, a neighbour's query between them), unit tests for the dialect, and two real-data guards: no log event loses its trace id, and no loader drops a known person's identifier. |
 
 Failures that were found and fixed while building, before they could reach the scores, each pinned by tests and, where listed, by custom cases:
 
@@ -390,11 +408,12 @@ Failures that were found and fixed while building, before they could reach the s
 - **Time.** Evidence uses two clocks: when the record was observed (state) and when the file was captured (what may be cited). Evidence after `audit_at` is ignored for both (custom cases 5 and 8), and a record last seen before the request belongs to an earlier scenario for the same user id (custom case 6).
 - **Look-alike people.** Linking uses exact identifiers only (email, hash, phone, user reference), never a name, a domain or a near match, so a neighbour's records are not claimed (custom cases 1, 4, 7 and 8).
 - **Ordering.** Plans are sorted findings, remediation, verification; within remediation, data flows are disabled and restores blocked before records change (custom case 4).
+- **A lookup split across two lines.** In every log dialect the identifier is on a lookup's started line and the resource on its completed line, and only the trace id joins them (custom case 12).
 
 ## 8. What is still wrong or unproven
 
 - **The verification steps still missing in the samples** (section 3.3). Three kinds of record cannot be found from content, and in the cases that remain the activity stream leaves two equally good candidates. The analytics recovery is an inference by timing and elimination, not a content link. It is restricted to completed audits because the unrestricted version invented records for requests that have none, and that restriction was chosen after seeing exactly that on the samples, so its sample gain is in-sample. On the evaluation requests it adds one step to each of the `COMPLETE` answers it covers, with no measured precision there.
-- **`case_416`** has nothing linked to it, so it is `COMPLETE` with no steps. It is the only authorized evaluation request with an empty plan, and it deserves a closer look.
+- **Defects that no gold score can reveal.** The syslog gap (section 7) hid for most of the build because no sample step cites those two files, and `case_416` was the symptom. The loader now has two checks that need no gold (every resource mentioned in a file becomes an observation; every identifier of a known person is carried by one), and both pass on all of the evidence. A kind of defect that neither check sees, such as a state read wrongly from a field the parser does parse, would still be invisible outside the 32 samples.
 - **Accuracy on the 518 is unmeasured.** The in-sample figures above are optimistic by construction. The two rules that carry the most risk if the evaluation data behaves differently are omission trust (section 7) and the earlier-story filter.
 - **Judgment calls with no gold to settle them.** For `marketing_001` (`case_63`) the catalog says the record belongs to one person and the screenshot shows another; the link decides ownership and the screen decides state, and the workflow's own `NOT_STARTED` agrees with `INCOMPLETE`. For `case_45` the newest evidence (a screenshot) is cited over an older PDF. The legal-retention register PDF binds nothing, because it lists order numbers with no resource ids.
 - **Screenshots are read by one model**, `gemini-3.8-flash`, once, with no second reader. The readings are replayed from `code/vision/cache/`, so the output is reproducible, but they were reviewed by hand rather than scored.

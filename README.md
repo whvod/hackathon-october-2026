@@ -16,36 +16,18 @@ Documentation for this solution (architecture, how it works, how to use it, test
 
 ## Quick Start
 
-Clone the repository and move into the project directory:
-
-```bash
-git clone https://github.com/interviewstreet/hackerrank-orchestrate-october26.git
-cd hackerrank-orchestrate-october26
-```
-
-Start your AI coding tool from the **repository root** so it automatically reads [`AGENTS.md`](./AGENTS.md) and logs your session turns to `log.txt` in the root directory.
-
-Build your solution in `code/main.py`, or use another language and document its setup and run command clearly in your README.
-
-Your solution must:
-
-- Read the input files from `dataset/`
-- Generate one prediction row for every request in `dataset/deletion_requests.csv`
-- Write the final predictions to `output.csv` in the repository root
-
-Install the one dependency (PDF text extraction). The solution still runs without it, but the four PDFs are then left unread:
+**Requirements:** Python 3.10 or newer (tested on 3.10, 3.11, 3.12, 3.13 and 3.14) and one package, `pypdf`, which reads the four PDF evidence files. Without it the program still runs, but the PDFs are left unread and a few answers change.
 
 ```bash
 pip install -r requirements.txt
+python code/main.py        # on macOS/Linux: python3 code/main.py
 ```
 
-Run the starter Python entry point with:
+`code/main.py` reads the challenge's `dataset/` folder and writes `output.csv` in the repository root: 518 rows, in a few seconds, with no network access and no API key. It is deterministic: two runs, or runs on different Python versions, write the same bytes. `dataset/` is not part of `code.zip`, so put the challenge's `dataset/` folder next to `code/` before running.
 
-```bash
-python3 code/main.py
-```
+`python code/main.py --split sample` answers the 32 public samples instead (it writes `output.sample.csv`), and `python code/evaluation/main.py` scores that against their known answers.
 
-The blank template at `dataset/output.csv` is provided as a reference. Your final generated file for submission must be the root-level `output.csv`.
+The blank template at `dataset/output.csv` is provided as a reference. The file for submission is the root-level `output.csv`.
 
 ### Regression tests and run-over-run telemetry
 
@@ -61,7 +43,7 @@ python code/evaluation/evaluation_report.py    # refresh the generated tables in
 python code/evaluation/usage_report.py         # refresh usage_report.md from the recordings (--check to verify)
 ```
 
-Every test run runs `main.py` on both splits and appends one record to `code/evaluation/history.jsonl` (git-ignored). The dashboard printed at the end shows the last runs side by side: sample-split metrics, evidence-loader coverage, unlabeled eval-split drift (status counts, total steps, rows changed since the previous run), and which sample cases newly broke or got fixed. Label a run with `REGRESSION_NOTE="what changed"`. Raise the minimum scores in `code/evaluation/baseline.json` (answer quality) and `code/evaluation/coverage_baseline.json` (loader coverage) as the solution improves; dropping below them fails the tests.
+Every test run runs `main.py` on both splits and appends one record to `code/evaluation/history.jsonl` (git-ignored). The tests need the dataset next to `code/`. The ones that exercise the Google SDK against a mock server are skipped unless `requirements-live.txt` is installed, so the suite is green with only the Quick Start's `pypdf`. The dashboard printed at the end shows the last runs side by side: sample-split metrics, evidence-loader coverage, unlabeled eval-split drift (status counts, total steps, rows changed since the previous run), and which sample cases newly broke or got fixed. Label a run with `REGRESSION_NOTE="what changed"`. Raise the minimum scores in `code/evaluation/baseline.json` (answer quality) and `code/evaluation/coverage_baseline.json` (loader coverage) as the solution improves; dropping below them fails the tests.
 
 ### Evaluation reports
 
@@ -209,7 +191,7 @@ This repository includes [`AGENTS.md`](./AGENTS.md), which instructs compatible 
 
 You may use any programming language, model, framework, or retrieval approach. Include clear setup and execution instructions in `README.md` inside `code.zip`.
 
-**For this solution, build `code.zip` with `python code/package.py --verify`.** It packs `README.md`, `requirements.txt`, `requirements-live.txt` and everything under `code/` (including the screenshot recordings in `code/vision/cache/`, which the run replays) and leaves out the dataset, caches, run history, any `.env`, and archives. Entries use forward slashes so the file extracts the same everywhere (Windows PowerShell 5.1's `Compress-Archive` writes backslashes). `--verify` then extracts the archive next to a copy of the dataset, runs `python code/main.py` with no API key, and checks that the result equals `output.csv` byte for byte. The generic commands below drop `requirements.txt`, which the Quick Start installs from.
+**For this solution, build `code.zip` with `python code/package.py --verify`.** It packs `README.md`, `requirements.txt`, `requirements-live.txt` and everything under `code/` (including the screenshot recordings in `code/vision/cache/`, which the run replays) and leaves out the dataset, caches, run history, any `.env`, and archives. Entries use forward slashes so the file extracts the same everywhere (Windows PowerShell 5.1's `Compress-Archive` writes backslashes). `--verify` then extracts the archive next to a copy of the dataset, runs `python code/main.py` with no API key, and checks that the result equals `output.csv` byte for byte; `--tests` also runs the extracted copy's own unit tests, as a reviewer who unzips it would. The generic commands below drop `requirements.txt`, which the Quick Start installs from.
 
 **Agent trace (GitHub Copilot).** After quitting the app, run `python code/stage_trace.py --zip`. It copies this repository's Copilot session files into `agent-trace/copilot/`, replaces every API key found in the copies (the values in `.env` and the environment, and anything key-shaped) with a same-length marker, never copies config or credential files, refuses to finish if anything credential-like is left, and writes `agent-trace.zip`. The originals are never changed. `agent-trace/` and `agent-trace.zip` are git-ignored.
 

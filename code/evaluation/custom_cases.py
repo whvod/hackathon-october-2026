@@ -31,7 +31,7 @@ NEW_EMAIL = "ines.marchetti@example.org"
 NEIGHBOUR_EMAIL = "i.marchetto@example.org"  # one letter away from OLD_EMAIL, and a different person
 NEIGHBOUR_RECORDS = frozenset({  # every record in the fixtures that belongs to the neighbour: no plan may mention one
     "account_9002", "search_9401", "export_9401", "support_9401", "analytics_9401",
-    "data_flow_9401", "backup_9401", "audit_record_9401", "search_9701", "support_9801", "audit_record_9951", "analytics_9951",
+    "data_flow_9401", "backup_9401", "audit_record_9401", "search_9701", "support_9801", "audit_record_9951", "analytics_9951", "search_9971",
 })
 
 
@@ -105,6 +105,12 @@ def profile_lookup(at: str, trace: str, email: str, account: str, rows: int) -> 
     started = {**common, "event": "profile_lookup_started", "lookup_key": email, "attempt": "1"}
     completed = {**common, "resource_id": account, "event": "profile_lookup_completed", "rows": str(rows), "http_status": "200" if rows else "404", "duration_ms": "18"}
     return f"{at} {json.dumps(started, separators=(',', ':'))}\n{at} {json.dumps(completed, separators=(',', ':'))}\n"
+
+
+def syslog(at: str, level: str, app: str, trace: str, attributes: str) -> str:
+    """A line of a syslog-dialect log, like syslog_archive_*.log: the service and the trace id sit in the header, not in key=value pairs."""
+    priority = {"DEBUG": 15, "INFO": 14}[level]
+    return f'{at} <{priority}>1 node-9 {app} {trace} - - level={level} instance="i-3" pod="p-c1f5" region="eu-west-1" {attributes}\n'
 
 
 # ---- the cases ----------------------------------------------------------------------------------------------------
@@ -404,6 +410,28 @@ CASES = (
             ("REPORT_EXPOSED_PII", "support_platform", "support_9960", "evidence_01"),
             ("REDACT_RECORD", "support_platform", "support_9960", ""),
             ("VERIFY_RECORD_REDACTED", "support_platform", "support_9960", ""),
+        ),
+    ),
+    CustomCase(
+        key="syslog-lookup-key-reaches-the-resource",
+        title="A syslog line keeps the identifier on a different line from the resource",
+        purpose="Her profile lookup and her search query are logged in the syslog dialect, which carries the trace id in the header, not as a key=value pair. The identifier, in capitals, is only on the started line and the resource only on the completed line, and a neighbour's query is interleaved between them, so only the trace id joins the two. A parser that does not read the header finds nothing for her and calls the audit COMPLETE with no steps. The neighbour's search entry must still not appear.",
+        request=request("custom_12", NEW_EMAIL, "2026-09-01T08:00:00Z", "COMPLETE", "2026-09-03T08:00:00Z", "2026-09-12T12:00:00Z",
+                        "Please delete my account and every search entry about me."),
+        files=(("evidence_01", "evidence/logs/syslog_archive_us_east_20260909.log", "".join((
+            syslog("2026-09-09T08:52:03Z", "DEBUG", "account_service", "tr-9970", 'event="profile_lookup_started" lookup_key="INES.MARCHETTI@EXAMPLE.ORG" attempt="1"'),
+            syslog("2026-09-09T08:52:11Z", "INFO", "account_service", "tr-9970", 'resource_id="account_9970" event="profile_lookup_completed" rows="0" http_status="404" duration_ms="12"'),
+            syslog("2026-09-09T08:53:02Z", "DEBUG", "search_service", "tr-9971", 'event="index_query_started" match_key="INES.MARCHETTI@EXAMPLE.ORG" attempt="1"'),
+            syslog("2026-09-09T08:53:03Z", "DEBUG", "search_service", "tr-9972", 'event="index_query_started" match_key="I.MARCHETTO@EXAMPLE.ORG" attempt="1"'),
+            syslog("2026-09-09T08:53:08Z", "INFO", "search_service", "tr-9971", 'resource_id="search_9970" event="index_query_completed" index="customer_directory_v3" result="hit" shard="0" took_ms="31"'),
+            syslog("2026-09-09T08:53:09Z", "INFO", "search_service", "tr-9972", 'resource_id="search_9971" event="index_query_completed" index="customer_directory_v3" result="hit" shard="0" took_ms="29"'),
+        )), "2026-09-09T09:00:00Z", "central_observability_export"),),
+        expected_status="INCOMPLETE",
+        expected=(
+            ("REPORT_REMAINING_RECORD", "search_service", "search_9970", "evidence_01"),
+            ("DELETE_RECORD", "search_service", "search_9970", ""),
+            ("VERIFY_RECORD_ABSENT", "account_service", "account_9970", ""),
+            ("VERIFY_RECORD_ABSENT", "search_service", "search_9970", ""),
         ),
     ),
 )

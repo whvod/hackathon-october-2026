@@ -78,13 +78,27 @@ class ExclusionRuleTests(unittest.TestCase):
         self.assertEqual(sorted(names), sorted(self.KEEP))
 
 
-@unittest.skipUnless((DATASET / "deletion_requests.csv").exists(), "needs the dataset")
+@unittest.skipUnless(
+    (DATASET / "deletion_requests.csv").exists() and (package.ROOT / "output.csv").exists(),
+    "needs the dataset and the repository's output.csv, which are not part of code.zip",
+)
 class CleanRunTests(unittest.TestCase):
     def test_a_clean_extraction_reproduces_output_csv_byte_for_byte(self):
         with tempfile.TemporaryDirectory(prefix="package_run_") as tmp:
             archive = Path(tmp) / "code.zip"
             package.build(archive)
-            self.assertTrue(package.verify(archive), "regenerate output.csv with python code/main.py")
+            result = package.verify(archive)
+            self.assertTrue(result.identical, "regenerate output.csv with python code/main.py")
+            self.assertIsNone(result.tests_passed)  # the tests of the copy are run only on request
+
+
+class VerificationTests(unittest.TestCase):
+    def test_it_is_ok_only_when_the_output_is_identical_and_no_requested_test_failed(self):
+        self.assertTrue(package.Verification(True).ok)
+        self.assertTrue(package.Verification(True, tests_passed=True).ok)
+        self.assertFalse(package.Verification(True, tests_passed=False).ok)
+        self.assertFalse(package.Verification(False).ok)
+        self.assertFalse(package.Verification(False, tests_passed=True).ok)
 
 
 if __name__ == "__main__":

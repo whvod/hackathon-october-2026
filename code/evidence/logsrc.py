@@ -1,7 +1,8 @@
-"""Log line parsing for the five dialects found in the evidence, normalized to one event dict.
+"""Log line parsing for the six dialects found in the evidence, normalized to one event dict.
 
-Dialects: key=value, JSON, [bracketed], pipe-delimited and a requestId/message wrapper whose
-message holds escaped key=value pairs. Every parser yields {ts, level, service, trace_id, event, ...attrs}.
+Dialects: key=value, JSON, [bracketed], pipe-delimited, a requestId/message wrapper whose message holds
+escaped key=value pairs, and syslog, whose header carries the service and the trace id. Every parser yields
+{ts, level, service, trace_id, event, ...attrs}.
 """
 from __future__ import annotations
 
@@ -24,6 +25,9 @@ from .model import (
 TS_RE = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\s+(.*)$")
 KV_RE = re.compile(r'([A-Za-z_][\w.]*)=("(?:[^"\\]|\\.)*"|[^\s"]\S*)')
 BRACKET_RE = re.compile(r"^\[(\w+)\]\s+\[([^\]]+)\]\s+\[([^\]]+)\]\s+(\w+):\s*(.*)$")
+# RFC 5424 after the timestamp: <priority>version host app procid msgid structured-data message. The app is the service
+# and the procid is the trace id, so neither appears as a key=value pair.
+SYSLOG_RE = re.compile(r"^<\d+>\d+\s+\S+\s+(\S+)\s+(\S+)\s+\S+\s+(?:-|\[[^\]]*\])\s+(.*)$")
 
 
 def _unquote(value: str) -> str:
@@ -61,6 +65,14 @@ def parse_line(line: str) -> dict | None:
             return None
         level, service, trace, name, tail = bracket.groups()
         event = {"level": level, "service": service, "trace_id": trace, "event": name, **parse_kv(tail)}
+    elif rest.startswith("<"):
+        syslog = SYSLOG_RE.match(rest)
+        if not syslog:
+            return None
+        service, procid, message = syslog.groups()
+        event = {"service": service, **parse_kv(message)}
+        if procid.startswith("tr-"):
+            event["trace_id"] = procid
     elif "requestId=" in rest and "message=" in rest:
         outer = parse_kv(rest)
         inner = parse_kv(outer.pop("message", ""))
