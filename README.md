@@ -211,6 +211,8 @@ You may use any programming language, model, framework, or retrieval approach. I
 
 **For this solution, build `code.zip` with `python code/package.py --verify`.** It packs `README.md`, `requirements.txt`, `requirements-live.txt` and everything under `code/` (including the screenshot recordings in `code/vision/cache/`, which the run replays) and leaves out the dataset, caches, run history, any `.env`, and archives. Entries use forward slashes so the file extracts the same everywhere (Windows PowerShell 5.1's `Compress-Archive` writes backslashes). `--verify` then extracts the archive next to a copy of the dataset, runs `python code/main.py` with no API key, and checks that the result equals `output.csv` byte for byte. The generic commands below drop `requirements.txt`, which the Quick Start installs from.
 
+**Agent trace (GitHub Copilot).** After quitting the app, run `python code/stage_trace.py --zip`. It copies this repository's Copilot session files into `agent-trace/copilot/`, replaces every API key found in the copies (the values in `.env` and the environment, and anything key-shaped) with a same-length marker, never copies config or credential files, refuses to finish if anything credential-like is left, and writes `agent-trace.zip`. The originals are never changed. `agent-trace/` and `agent-trace.zip` are git-ignored.
+
 To package `code.zip` from the repository root without bundling the dataset:
 
 **macOS / Linux:**
