@@ -8,7 +8,7 @@ from audit.accounts import assign_accounts, load_account_rows, load_analytics_ro
 from audit.classify import classify
 from audit.plan import build_plan, evaluate
 from audit.rules import Rules
-from audit.state import ResourceView, build_view
+from audit.state import ResourceView, build_view, newest_explicit
 from contract import read_rows
 from evidence import EvidenceStore
 from evidence.linking import link_subject
@@ -106,17 +106,17 @@ class Pipeline:
     def _guessed_analytics_view(self, case: dict, ctx: CaseContext) -> ResourceView | None:
         """The guessed analytics record, only when the evidence shows it already anonymized.
 
-        A guess must never change a status or produce a step that cannot cite a file, so a record that is not seen
-        in the evidence, or is seen identifiable, is dropped.
+        A guess must never change a status or produce a step that cannot cite a file, so a record that is not seen in the
+        evidence, is seen identifiable, or is shown anonymized only by a file captured after the audit is dropped.
         """
         record = self.guessed_analytics.get(case["case_id"])
         if not record:
             return None
         view = build_view(self.store, record, case["audit_at"], ctx.co_files)
         treatment = self.rules.treatment(view.category) if view else None
-        if view and view.category == ANALYTICS_CATEGORY and treatment and evaluate(view, treatment).kind == "compliant":
-            return view
-        return None
+        if not (view and view.category == ANALYTICS_CATEGORY and treatment and evaluate(view, treatment).kind == "compliant"):
+            return None
+        return view if newest_explicit(view, treatment.compliant, case["audit_at"]) else None
 
     def solve(self, case: dict) -> tuple[str, list[dict]]:
         if not classify(case["request_text"]).authorizes_deletion:

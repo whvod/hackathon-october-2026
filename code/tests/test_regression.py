@@ -7,6 +7,7 @@ import atexit
 import functools
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -17,7 +18,7 @@ from pathlib import Path
 CODE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CODE))
 
-from contract import DATASET, read_rows, validate_output  # noqa: E402
+from contract import DATASET, OPERATIONS, ROOT, read_rows, validate_output  # noqa: E402
 from evaluation import coverage, telemetry  # noqa: E402
 from evaluation.main import score, score_detailed  # noqa: E402
 from identity import IdentityIndex, email_hash  # noqa: E402
@@ -111,6 +112,14 @@ class OutputContractTests(unittest.TestCase):
     def test_gold_sample_output_passes_validator(self):
         ids = [r["case_id"] for r in read_rows(DATASET / "sample_deletion_requests.csv")]
         self.assertEqual(validate_output(DATASET / "sample_output.csv", ids), [])
+
+    @unittest.skipUnless((ROOT / "problem_statement.md").exists(), "problem_statement.md is not part of code.zip")
+    def test_the_operation_table_matches_the_problem_statement(self):
+        # The validator and the planner both read contract.OPERATIONS, so a slip in it would be invisible to them.
+        text = (ROOT / "problem_statement.md").read_text(encoding="utf-8")
+        table = re.findall(r"^\| `(FINDING|REMEDIATION|VERIFICATION)` \| `(\w+)` \| `(\w+)` \|", text, re.M)
+        self.assertEqual(len(table), 15)
+        self.assertEqual([(operation, (phase, state)) for phase, operation, state in table], list(OPERATIONS.items()))
 
 
 class ScoreRatchetTests(unittest.TestCase):

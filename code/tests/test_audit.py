@@ -546,13 +546,16 @@ class GuessedAnalyticsPipelineTests(unittest.TestCase):
             "reported_at": "2026-09-08T12:00:00Z", "audit_at": "2026-09-12T12:00:00Z", "request_text": "Please delete my account.",
         }
 
-    def world(self, rows, activity, people=(1,), event="ANONYMIZE_RECORD"):
+    def world(self, rows, activity, people=(1,), event="ANONYMIZE_RECORD", late_rows=()):
         root = Path(tempfile.mkdtemp(prefix="guess_analytics_"))
         self.addCleanup(shutil.rmtree, root, True)
         cases = [self.request(n) for n in people]
+        entries = [("evidence_01", "evidence/databases/customer_data_inventory_20260910.sql", full_inventory("2026-09-10T08:00:00Z", *rows), "2026-09-10T08:00:00Z", "inventory_export")]
+        if late_rows:  # a snapshot taken before the audit, in a file that was captured after it
+            entries.append(("evidence_02", "evidence/databases/customer_data_inventory_20260920.sql", full_inventory("2026-09-10T08:00:00Z", *late_rows), "2026-09-20T08:00:00Z", "inventory_export_late"))
         write_dataset(
             root,
-            [("evidence_01", "evidence/databases/customer_data_inventory_20260910.sql", full_inventory("2026-09-10T08:00:00Z", *rows), "2026-09-10T08:00:00Z", "inventory_export")],
+            entries,
             activity_rows=[[f"activity_{i}", at, event, "deletion_worker", "analytics_platform", record, "SUCCESS", "x"] for i, (at, record) in enumerate(activity, 1)],
             identities=[[f"user_{n}", f"Person {n}", f"p{n}@x.com", f"+1 202 555 01{n:02d}", hashlib.sha256(f"p{n}@x.com".encode()).hexdigest(), "2026-01-01T00:00:00Z"] for n in people],
             rules_from=DATASET / "deletion_rules.csv",
@@ -604,6 +607,14 @@ class GuessedAnalyticsPipelineTests(unittest.TestCase):
         pipeline, (case,) = self.world([self.AUDIT.format(n=1)], [("2026-09-08T11:10:00Z", "analytics_77")])
         self.assertEqual(pipeline.guessed_analytics, {"case_1": "analytics_77"})
         self.assertEqual(self.operations(pipeline.solve(case)[1]), [("VERIFY_RECORD_PRESENT", "audit_record_1", "evidence_01")])
+
+    def test_a_record_shown_anonymized_only_by_a_file_captured_after_the_audit_gets_no_step(self):
+        late = [self.ANONYMOUS.format(record="analytics_55")]
+        pipeline, (case,) = self.world([self.AUDIT.format(n=1)], self.NAMED_BY_ACTIVITY, late_rows=late)
+        self.assertEqual(pipeline.guessed_analytics, {"case_1": "analytics_55"})
+        status, steps = pipeline.solve(case)
+        self.assertEqual(status, "COMPLETE")
+        self.assertEqual(self.operations(steps), [("VERIFY_RECORD_PRESENT", "audit_record_1", "evidence_01")])  # the late file cannot be cited
 
     def test_a_record_already_linked_by_content_is_not_offered_to_another_request(self):
         linked = "INSERT INTO customer_analytics_profiles VALUES ('analytics_55', NULL, 'p2@x.com', NULL, NULL, 'returning_customer', '2026-09-09T07:30:00Z');"
