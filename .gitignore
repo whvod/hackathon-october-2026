@@ -2,5 +2,8 @@ __pycache__/
 *.pyc
 .env
 output.sample.csv
+code.zip
+agent-trace/
+agent-trace.zip
 code/evaluation/history.jsonl
 code/evaluation/.last_eval_digests.json

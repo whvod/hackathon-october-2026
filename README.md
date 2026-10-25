@@ -209,6 +209,8 @@ This repository includes [`AGENTS.md`](./AGENTS.md), which instructs compatible 
 
 You may use any programming language, model, framework, or retrieval approach. Include clear setup and execution instructions in `README.md` inside `code.zip`.
 
+**For this solution, build `code.zip` with `python code/package.py --verify`.** It packs `README.md`, `requirements.txt`, `requirements-live.txt` and everything under `code/` (including the screenshot recordings in `code/vision/cache/`, which the run replays) and leaves out the dataset, caches, run history, any `.env`, and archives. Entries use forward slashes so the file extracts the same everywhere (Windows PowerShell 5.1's `Compress-Archive` writes backslashes). `--verify` then extracts the archive next to a copy of the dataset, runs `python code/main.py` with no API key, and checks that the result equals `output.csv` byte for byte. The generic commands below drop `requirements.txt`, which the Quick Start installs from.
+
 To package `code.zip` from the repository root without bundling the dataset:
 
 **macOS / Linux:**
